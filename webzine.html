@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>S26 마켓 브리핑</title>
+<meta name="theme-color" content="#f4f1ea">
+<style>
+:root{--bg:#f4f1ea;--paper:#fffdf8;--ink:#16181c;--ink2:#3c4048;--mute:#7a7d84;--line:#e6dfd2;--up:#c8322f;--down:#2563b8;--upbg:#fbe9e7;--downbg:#e7eefa;--chip:#efe8da;--box:#f6f2ea;--sans:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121417;--paper:#1a1d21;--ink:#eceae4;--ink2:#c6c4bd;--mute:#8d9097;--line:#2b2f35;--up:#ff6b6b;--down:#6ea2ff;--upbg:#3a1f1f;--downbg:#1d2a40;--chip:#23272d;--box:#202429}}
+:root[data-theme="dark"]{--bg:#121417;--paper:#1a1d21;--ink:#eceae4;--ink2:#c6c4bd;--mute:#8d9097;--line:#2b2f35;--up:#ff6b6b;--down:#6ea2ff;--upbg:#3a1f1f;--downbg:#1d2a40;--chip:#23272d;--box:#202429}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.55}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+.wrap{max-width:720px;margin:0 auto;padding:18px 16px 48px}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.hd h1{font-size:1.75rem;font-weight:900;letter-spacing:-.03em;margin:0;line-height:1.25}
+.reload{flex:none;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:9px 16px;font-size:.9rem;cursor:pointer}
+.sub{margin-top:6px;color:var(--mute);font-size:.86rem}
+.win{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.win button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:3px 10px;font-size:.76rem;color:var(--mute);cursor:pointer}
+.win button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.warn{margin-top:10px;padding:8px 12px;border-radius:10px;background:var(--upbg);font-size:.82rem}
+.cards{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:16px -16px 0;padding:2px 16px 8px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.cards::-webkit-scrollbar{display:none}
+.mc{flex:0 0 42%;max-width:190px;min-width:150px;scroll-snap-align:start;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:grid;gap:6px}
+.mc .l{font-size:.8rem;color:var(--mute)}
+.mc .v{font-size:1.35rem;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.mc .c{font-size:.84rem;font-weight:600;font-variant-numeric:tabular-nums}
+.up{color:var(--up)}.down{color:var(--down)}
+.panel{margin-top:14px;background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:16px;display:grid;gap:14px}
+.sum{border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:grid;gap:10px}
+.sum .ct{display:flex;justify-content:space-between;font-weight:900;font-size:1.12rem}
+.meter{height:10px;border-radius:999px;background:var(--chip);display:flex;overflow:hidden}
+.meter i{display:block;height:100%}
+.sum .n{font-size:.82rem;color:var(--mute)}
+.chk{background:#141414;color:#f5f2ea;border-radius:18px;padding:16px 18px;border:1px solid #2b2f35}
+.chk b{font-size:1.02rem}
+.chk ul{margin:8px 0 0;padding-left:20px;display:grid;gap:4px;font-size:.95rem}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--chip);border-radius:14px;padding:4px;gap:4px}
+.seg button{border:0;background:transparent;border-radius:11px;padding:10px 0;font-weight:700;color:var(--mute);cursor:pointer}
+.seg button.on{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px #0000001f}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:8px 14px;font-size:.88rem;cursor:pointer;white-space:nowrap}
+.chips button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.grp h3{margin:6px 0 10px;font-size:1.25rem;font-weight:900;display:flex;gap:8px;align-items:center}
+.cnt{font-size:.8rem;font-weight:800;border-radius:8px;padding:2px 8px}
+.cnt.good,.bd.good{background:var(--upbg);color:var(--up)}
+.cnt.bad,.bd.bad{background:var(--downbg);color:var(--down)}
+.cnt.neu,.bd.neu{background:var(--chip);color:var(--ink2)}
+.it{border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:grid;gap:8px;margin-bottom:12px;background:var(--paper)}
+.it .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.8rem}
+.bd{font-weight:800;border-radius:8px;padding:3px 10px}
+.imp{font-weight:700;color:var(--ink2)}
+.imp.lo{color:var(--mute);font-weight:500}
+.kind{color:var(--mute)}
+.it .t{font-size:1.12rem;font-weight:800;line-height:1.4;letter-spacing:-.01em}
+.it .t a:after{content:" ↗";color:var(--mute);font-weight:500}
+.kr{background:var(--box);border-radius:12px;padding:10px 12px;font-size:.9rem;display:grid;gap:4px}
+.kr .l{font-size:.76rem;color:var(--mute)}
+.meta{font-size:.78rem;color:var(--mute);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.go{display:inline-flex;align-items:center;background:var(--ink);color:var(--paper);border-radius:999px;padding:6px 14px;font-size:.8rem;font-weight:700}
+.more{font-size:.78rem;color:var(--mute)}
+.more summary{cursor:pointer}
+.more ul{margin:6px 0 0;padding-left:16px}
+.btnmore{width:100%;border:1px dashed var(--line);background:none;border-radius:12px;padding:10px;color:var(--mute);cursor:pointer;margin-bottom:12px}
+.empty{color:var(--mute);font-size:.9rem;padding:8px 2px}
+.foot{margin-top:20px;font-size:.74rem;color:var(--mute);display:grid;gap:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hd"><h1>간밤 미국 증시 브리핑</h1><button class="reload" id="reload">↻ 새로읽기</button></div>
+  <div class="sub" id="sub">불러오는 중…</div>
+  <div class="win" id="win"></div>
+  <div id="warn"></div>
+  <div class="cards" id="cards"></div>
+  <div class="panel">
+    <div class="sum" id="sum"></div>
+    <div class="chk" id="chk"></div>
+    <div class="seg" id="seg"></div>
+    <div class="chips" id="chips"></div>
+    <div id="list"></div>
+  </div>
+  <footer class="foot" id="foot"></footer>
+</div>
+<script>
+const TA = { v: 2, note: "테마 분류표 — 테마 > 세부분류 > 종목[코드, 이름]. us=미국 대표 종목(us.json과 같은 심볼), kiwoom=키움 테마 그룹 이름(앱에 이미 연결된 것). 코드는 앱에서 종목명과 맞는지 확인해 틀리면 '확인 필요'로 표시한다.", themes: [{ id: "dcinfra", name: "데이터센터 인프라", kiwoom: ["스마트 그리드", "SI(시스템통합)", "통신장비", "네트워크/광통신", "클라우드 컴퓨팅", "PCB(인쇄회로기판)"], subs: [{ key: "power_equip", name: "전력기기·변압기", us: ["ETN", "HUBB", "POWL", "GEV"], stocks: [["010120", "LS ELECTRIC"], ["298040", "효성중공업"], ["267260", "HD현대일렉트릭"], ["062040", "산일전기"], ["388050", "지투파워"], ["015760", "한국전력"], ["103590", "일진전기"], ["033100", "제룡전기"], ["001440", "대한전선"], ["000500", "가온전선"], ["006260", "LS"], ["229640", "LS에코에너지"], ["006340", "대원전선"], ["017040", "광명전기"], ["189860", "서전기전"]] }, { key: "gen", name: "발전설비(가스터빈·원전·연료전지)", us: ["GEV", "CEG", "VST", "BE", "TLN"], stocks: [["034020", "두산에너빌리티"], ["083650", "비에이치아이"], ["052690", "한전기술"], ["051600", "한전KPS"], ["006910", "보성파워텍"], ["094820", "일진파워"]] }, { key: "ess", name: "ESS·전력저장", us: ["FLNC", "EOSE", "GNRC"], stocks: [["006400", "삼성SDI"], ["373220", "LG에너지솔루션"], ["010120", "LS ELECTRIC"], ["298040", "효성중공업"], ["126340", "비나텍"]] }, { key: "backup", name: "비상발전·백업전원", us: ["GNRC", "CAT", "CMI"], stocks: [["119850", "지엔씨에너지"], ["126340", "비나텍"], ["417200", "LS머트리얼즈"]] }, { key: "cooling", name: "액침냉각·공조·배관", us: ["VRT", "MOD", "TT", "CARR"], stocks: [["480370", "씨케이솔루션"], ["396470", "워트"], ["083450", "GST"], ["452280", "한선엔지니어링"]] }, { key: "network", name: "네트워크·광통신", us: ["ANET", "CRDO", "ALAB", "CIEN", "LITE"], stocks: [["093320", "케이아이엔엑스"], ["170790", "파이오링크"], ["115440", "우리넷"], ["217590", "티엠씨"], ["042500", "링네트"]] }, { key: "memory", name: "메모리·스토리지", us: ["MU", "WDC", "STX", "SNDK", "PSTG"], stocks: [["000660", "SK하이닉스"], ["005930", "삼성전자"], ["440110", "파두"], ["226590", "엠디바이스"]] }, { key: "board", name: "기판·수동부품", stocks: [["007660", "이수페타시스"], ["009150", "삼성전기"], ["009470", "삼화전기"]] }, { key: "idc", name: "IDC 통신·클라우드", us: ["EQIX", "DLR"], stocks: [["030200", "KT"], ["032640", "LG유플러스"], ["017670", "SK텔레콤"], ["035420", "NAVER"], ["018260", "삼성에스디에스"], ["079940", "가비아"]] }, { key: "security", name: "보안·관제", us: ["CRWD", "PANW", "FTNT"], stocks: [["049480", "오픈베이스"], ["430690", "한싹"], ["434480", "모니터랩"]] }, { key: "si", name: "SI·시설관리", us: ["PWR", "EME", "FIX", "STRL"], stocks: [["064400", "LG씨엔에스"], ["039570", "HDC랩스"], ["263800", "데이타솔루션"], ["035510", "신세계 I&C"], ["288980", "모아데이타"]] }] }, { id: "optical", name: "광통신·광학", us: ["LITE", "COHR", "CIEN", "AAOI", "GLW", "FN"], kiwoom: ["네트워크/광통신", "통신장비"], subs: [{ name: "광케이블·광섬유", stocks: [["010170", "대한광통신"], ["380540", "옵티코어"]] }, { name: "광트랜시버·광부품", stocks: [["138080", "오이솔루션"], ["059100", "라이콤"], ["046970", "우리로"], ["069540", "빛과전자"], ["230240", "에치에프알"]] }, { name: "통신장비", stocks: [["039560", "다산네트웍스"], ["264450", "유비쿼스"], ["056360", "코위버"], ["050890", "쏠리드"], ["032500", "케이엠더블유"]] }] }, { id: "quantum", name: "양자컴퓨터", us: ["IONQ", "RGTI", "QBTS", "QUBT"], kiwoom: [], subs: [{ name: "양자내성암호(PQC)·보안칩", stocks: [["456010", "아이씨티케이"], ["356680", "엑스게이트"], ["115500", "케이씨에스"], ["203650", "드림시큐리티"], ["042510", "라온시큐어"], ["158430", "아톤"], ["430690", "한싹"], ["053300", "한국정보인증"], ["054920", "한컴위드"], ["192250", "케이사인"], ["411080", "샌즈랩"]] }, { name: "양자암호통신·광부품", stocks: [["046970", "우리로"], ["056360", "코위버"], ["050890", "쏠리드"], ["115440", "우리넷"], ["368770", "파이버프로"], ["062970", "한국첨단소재"], ["091440", "한울소재과학"], ["109080", "옵티시스"]] }, { name: "양자 하드웨어 부품·장비", stocks: [["066310", "큐에스아이"], ["172670", "에이엘티"]] }, { name: "통신사(인프라·국책사업)", stocks: [["017670", "SK텔레콤"], ["030200", "KT"], ["032640", "LG유플러스"]] }] }, { id: "aichip", name: "AI 반도체", us: ["NVDA", "AMD", "AVGO", "MRVL", "TSM"], kiwoom: ["반도체_설계(fabless)", "반도체_시스템반도체"], subs: [{ name: "NPU·팹리스", stocks: [["054450", "텔레칩스"], ["396270", "넥스트칩"], ["102120", "어보브반도체"], ["080220", "제주반도체"], ["045970", "코아시아"]] }, { name: "반도체 설계 IP·디자인하우스", stocks: [["394280", "오픈엣지테크놀로지"], ["094360", "칩스앤미디어"], ["399720", "가온칩스"], ["445090", "에이직랜드"], ["432720", "퀄리타스반도체"]] }, { name: "대형 반도체", stocks: [["005930", "삼성전자"], ["000660", "SK하이닉스"], ["440110", "파두"]] }] }, { id: "memory", name: "메모리·HBM", us: ["MU", "WDC", "STX"], kiwoom: ["반도체_생산"], subs: [{ name: "메모리 제조", stocks: [["005930", "삼성전자"], ["000660", "SK하이닉스"]] }, { name: "HBM 후공정 장비", stocks: [["042700", "한미반도체"], ["089030", "테크윙"], ["053610", "프로텍"], ["217190", "제너셈"]] }, { name: "HBM 기판·부품", stocks: [["007660", "이수페타시스"], ["222800", "심텍"], ["353200", "대덕전자"], ["195870", "해성디에스"], ["058470", "리노공업"]] }] }, { id: "semieq", name: "반도체 전공정 장비", us: ["AMAT", "LRCX", "KLAC", "ASML"], kiwoom: ["반도체_전공정장비", "반도체_전공정소재"], subs: [{ name: "증착·식각·열처리", stocks: [["036930", "주성엔지니어링"], ["240810", "원익IPS"], ["084370", "유진테크"], ["095610", "테스"], ["031980", "피에스케이홀딩스"], ["403870", "HPSP"]] }, { name: "세정·노광·검사", stocks: [["281820", "케이씨텍"], ["039030", "이오테크닉스"], ["140860", "파크시스템스"], ["348210", "넥스틴"], ["322310", "오로스테크놀로지"]] }, { name: "소재·부품", stocks: [["357780", "솔브레인"], ["005290", "동진쎄미켐"], ["014680", "한솔케미칼"], ["064760", "티씨케이"], ["101160", "월덱스"], ["074600", "원익QnC"]] }] }, { id: "semiback", name: "반도체 후공정·테스트", us: ["TER", "AMKR", "COHU", "FORM"], kiwoom: ["반도체_후공정", "반도체_후공정장비", "반도체_후공정소재"], subs: [{ name: "패키징·테스트 서비스", stocks: [["067310", "하나마이크론"], ["131970", "두산테스나"], ["200470", "에이팩트"], ["033640", "네패스"]] }, { name: "테스트 장비·소켓", stocks: [["089030", "테크윙"], ["095340", "ISC"], ["039440", "에스티아이"], ["232140", "와이씨"], ["058470", "리노공업"]] }] }, { id: "power", name: "전력·원전·SMR", us: ["CEG", "VST", "OKLO", "SMR", "CCJ"], kiwoom: ["원자력_기자재", "원자력_설계시공", "화력_발전기자재", "스마트 그리드"], subs: [{ name: "원전 주기기·설계", stocks: [["034020", "두산에너빌리티"], ["052690", "한전기술"], ["051600", "한전KPS"]] }, { name: "원전 부품·시공", stocks: [["083650", "비에이치아이"], ["006910", "보성파워텍"], ["032820", "우리기술"], ["094820", "일진파워"], ["126720", "수산인더스트리"], ["046120", "오르비텍"]] }, { name: "건설·전력", stocks: [["000720", "현대건설"], ["047040", "대우건설"], ["028260", "삼성물산"], ["015760", "한국전력"]] }] }, { id: "battery", name: "2차전지·전기차", us: ["TSLA", "ALB", "RIVN", "LCID"], kiwoom: ["2차전지_소재(양극화물질등)", "2차전지_완제품", "그린카_하이브리드카/전기차"], subs: [{ name: "배터리 셀", stocks: [["373220", "LG에너지솔루션"], ["006400", "삼성SDI"], ["096770", "SK이노베이션"]] }, { name: "양극재·소재", stocks: [["086520", "에코프로"], ["247540", "에코프로비엠"], ["003670", "포스코퓨처엠"], ["066970", "엘앤에프"], ["450080", "에코프로머티"]] }, { name: "음극·전해액·분리막", stocks: [["278280", "천보"], ["078600", "대주전자재료"], ["005070", "코스모신소재"], ["348370", "엔켐"], ["361610", "SK아이이테크놀로지"]] }, { name: "완성차·부품", stocks: [["005380", "현대차"], ["000270", "기아"], ["012330", "현대모비스"]] }] }, { id: "bio", name: "바이오·제약", us: ["XBI", "LLY", "VRTX", "MRNA"], kiwoom: ["신약개발/기술수출", "바이오_바이오시밀러/베터", "바이오_진단/백신", "바이오_줄기세포치료제", "바이오_유전체분석", "슈퍼박테리아"], subs: [{ name: "바이오 CDMO·시밀러", stocks: [["207940", "삼성바이오로직스"], ["068270", "셀트리온"], ["000250", "삼천당제약"]] }, { name: "신약·기술수출", stocks: [["196170", "알테오젠"], ["141080", "리가켐바이오"], ["028300", "HLB"], ["298380", "에이비엘바이오"], ["326030", "SK바이오팜"], ["310210", "보로노이"], ["039200", "오스코텍"], ["009420", "한올바이오파마"]] }, { name: "비만·펩타이드", stocks: [["087010", "펩트론"], ["347850", "디앤디파마텍"], ["128940", "한미약품"]] }, { name: "제약 대형", stocks: [["000100", "유한양행"], ["069620", "대웅제약"], ["185750", "종근당"], ["170900", "동아에스티"]] }, { name: "미용·의료기기", stocks: [["214450", "파마리서치"], ["145020", "휴젤"], ["214150", "클래시스"]] }] }, { id: "robot", name: "로봇·자동화", us: ["ISRG", "TER", "SYM", "ROBO"], kiwoom: ["로봇_지능형"], subs: [{ name: "휴머노이드·협동로봇", stocks: [["277810", "레인보우로보틱스"], ["454910", "두산로보틱스"], ["108490", "로보티즈"], ["348340", "뉴로메카"], ["466100", "클로봇"]] }, { name: "산업·물류 자동화", stocks: [["090360", "로보스타"], ["058610", "에스피지"], ["140670", "알에스오토메이션"], ["011210", "현대위아"], ["090710", "휴림로봇"]] }, { name: "로봇 부품", stocks: [["160190", "하이젠알앤엠"], ["117730", "티로보틱스"], ["270660", "에브리봇"]] }] }, { id: "space", name: "방산·우주", us: ["LMT", "RTX", "RKLB", "ASTS", "LUNR"], kiwoom: ["방위산업", "우주항공"], subs: [{ name: "방산 대형", stocks: [["012450", "한화에어로스페이스"], ["047810", "한국항공우주"], ["079550", "LIG넥스원"], ["064350", "현대로템"], ["272210", "한화시스템"], ["042660", "한화오션"]] }, { name: "방산 소재·부품", stocks: [["103140", "풍산"], ["065450", "빅텍"], ["013810", "스페코"], ["274090", "켄코아에어로스페이스"]] }, { name: "위성·우주", stocks: [["099320", "쎄트렉아이"], ["189300", "인텔리안테크"], ["451760", "컨텍"], ["211270", "AP위성"], ["214430", "아이쓰리시스템"], ["462350", "이노스페이스"]] }] }, { id: "software", name: "AI 소프트웨어", us: ["PLTR", "NOW", "SNOW", "CRM"], kiwoom: ["클라우드 컴퓨팅"], subs: [{ name: "플랫폼·클라우드", stocks: [["035420", "NAVER"], ["035720", "카카오"], ["018260", "삼성에스디에스"]] }, { name: "AI 모델·솔루션", stocks: [["377480", "마음AI"], ["304100", "솔트룩스"], ["402030", "코난테크놀로지"], ["300080", "플리토"], ["355390", "크라우드웍스"], ["347860", "알체라"], ["096250", "와이즈넛"]] }, { name: "업무용 SW", stocks: [["012510", "더존비즈온"], ["030520", "한글과컴퓨터"], ["047560", "이스트소프트"], ["041020", "폴라리스오피스"], ["205100", "엑셈"]] }] }, { id: "security", name: "사이버보안", us: ["CRWD", "PANW", "FTNT"], kiwoom: ["보안_인터넷"], subs: [{ name: "정보보안 SW", stocks: [["053800", "안랩"], ["150900", "파수"], ["042510", "라온시큐어"], ["067920", "이글루"], ["263860", "지니언스"], ["192250", "케이사인"], ["290270", "신시웨이"], ["105840", "펜타시큐리티"], ["258790", "소프트캠프"], ["418250", "시큐레터"]] }, { name: "네트워크 보안·관제", stocks: [["136540", "윈스"], ["050960", "수산아이앤티"], ["434480", "모니터랩"], ["430690", "한싹"], ["049480", "오픈베이스"], ["203650", "드림시큐리티"]] }] }, { id: "crypto", name: "가상자산", us: ["COIN", "MSTR", "MARA"], kiwoom: [], subs: [{ name: "거래소 지분 · 업비트(두나무)", stocks: [["041190", "우리기술투자"], ["003530", "한화투자증권"], ["021080", "에이티넘인베스트"], ["035720", "카카오"], ["352820", "하이브"], ["095660", "네오위즈"]] }, { name: "거래소 지분 · 빗썸", stocks: [["057680", "티사이언티픽"], ["036090", "위지트"], ["112040", "위메이드"], ["019550", "SBI인베스트먼트"]] }, { name: "거래소 지분 · 코인원", stocks: [["063080", "컴투스홀딩스"]] }, { name: "결제·토큰증권(STO)·블록체인", stocks: [["064260", "다날"], ["094480", "갤럭시아머니트리"], ["163730", "핑거"], ["234340", "헥토파이낸셜"], ["063170", "서울옥션"], ["102370", "케이옥션"], ["214270", "FSN"]] }, { name: "가상자산 보안·지갑·인증", stocks: [["158430", "아톤"], ["203650", "드림시큐리티"], ["042510", "라온시큐어"], ["184230", "SGA솔루션즈"], ["054920", "한컴위드"], ["192250", "케이사인"]] }, { name: "채굴·하드웨어 유통", stocks: [["093520", "매커스"], ["033320", "제이씨현시스템"]] }] }, { id: "oilgas", name: "석유·가스 시추", us: ["VAL", "RIG", "HAL", "PTEN", "HP", "NE", "OII"], kiwoom: ["자원개발 E&P", "조선_해양플랜트", "조선_해양플랜트기자재", "강관"], subs: [{ name: "해양플랜트·시추선 제작", stocks: [["010140", "삼성중공업"], ["042660", "한화오션"], ["329180", "HD현대중공업"]] }, { name: "시추선 설치·해저 탐사", stocks: [["060370", "LS마린솔루션"]] }, { name: "강관·밸브", stocks: [["008970", "동양철관"], ["039610", "화성밸브"]] }, { name: "석유·가스 개발·공급", stocks: [["004090", "한국석유"], ["152550", "한국ANKOR유전"], ["024060", "흥구석유"], ["117580", "대성에너지"], ["036460", "한국가스공사"], ["000440", "중앙에너비스"], ["053050", "지에스이"]] }] }], krNote: "국내 전용 테마 — 미국 대응이 없어 키움 그룹이 곧 세부분류다(종목은 앱이 키움에서 그룹별로 받아 온다). mkt 는 시장 분류라 후보로 쓰지 않는다.", kr: [{ id: "renew", name: "신재생·발전설비", kiwoom: ["태양광_부품/소재/장비", "태양광_잉곳/웨이퍼/셀/모듈", "태양광_폴리실리콘", "태양광_발전/설치/운영", "풍력_단조/기자재"] }, { id: "ship", name: "조선·해운", kiwoom: ["조선_Eco선", "조선_해양플랜트", "조선_LNG보냉재", "조선_해양플랜트기자재", "운송_해운"] }, { id: "build", name: "건설·인프라", kiwoom: ["건설_국내주택", "건설_해외건설", "시멘트", "거푸집", "강관"] }, { id: "fin", name: "금융", kiwoom: ["은행", "증권", "창투", "보험_손해보험", "보험_생명보험"] }, { id: "display", name: "디스플레이", kiwoom: ["AMOLED_소재", "AMOLED_장비", "LCD_소재", "LCD_장비", "LCD_부품", "LED"] }, { id: "mobile", name: "모바일·IT부품", kiwoom: ["스마트폰_애플 관련주", "스마트폰_삼성전자관련주", "휴대폰_터치스크린", "휴대폰_케이스/기구물", "휴대폰_수동부품", "휴대폰_카메라", "휴대폰_RF부품", "휴대폰_베트남현지법인", "무선충전기관련주", "태블릿 PC", "PCB(인쇄회로기판)", "FPCB(연성회로기판)"] }, { id: "auto", name: "자동차 부품", kiwoom: ["자동차_차량경량화 수혜", "자동차_전장화 수혜", "자동차_차량용 반도체", "소프트웨어_자동차용", "자동차_블랙박스관련주", "타이어", "전기자전거"] }, { id: "g_game", name: "게임", kiwoom: ["게임_온라인", "게임_모바일"] }, { id: "g_cont", name: "콘텐츠·엔터", kiwoom: ["컨텐츠_영상", "컨텐츠_한류", "컨텐츠_음원", "컨텐츠_메니지먼트", "에니메이션", "전자책_e-book"] }, { id: "g_media", name: "미디어·플랫폼", kiwoom: ["SNS(Social Network Service)", "미디어_디지털방송전환", "미디어_방송광고"] }, { id: "medtech", name: "의료기기·헬스", kiwoom: ["의료기기", "의료기기_치아", "의료기기_안과", "U-헬스케어", "건강식품"] }, { id: "c_dist", name: "유통", kiwoom: ["홈쇼핑", "백화점", "Cheap-Chic_저가실용품", "중국_내수소비 확대"] }, { id: "c_trip", name: "여행·레저", kiwoom: ["카지노", "여행", "운송_항공"] }, { id: "c_fash", name: "패션·뷰티", kiwoom: ["화장품", "의복_아웃도어", "의복_OEM"] }, { id: "c_life", name: "생활소비", kiwoom: ["교육", "가구"] }, { id: "food", name: "음식료", kiwoom: ["라면", "빙과", "유가공", "제과스낵", "곡물가공품_설탕/밀가루/유지", "육계", "수산물/수산가공품", "배합사료", "식자재유통", "주류"] }, { id: "material", name: "소재·화학", kiwoom: ["합금철", "희소금속", "비철금속주", "탄소섬유", "합성섬유_원료", "합성수지", "합성고무", "엔지니어링 플라스틱", "제지_골판지", "제지_기타"] }, { id: "energy", name: "에너지·가스·환경", kiwoom: ["도시가스", "LPG(액화석유가스)", "부탄가스", "자원개발 E&P", "바이오_디젤/에탄올", "환경산업", "온실가스배출저감", "폐기물처리"] }, { id: "machine", name: "기계·운송", kiwoom: ["기계_공작기계", "기계_건설기계", "금형/몰드베이스", "운송_육상운송"] }, { id: "itsvc", name: "IT서비스·결제", kiwoom: ["SI(시스템통합)", "모바일솔루션", "전자결제", "전자결제_B2B", "컴퓨터전화통합(CTI)", "셋톱박스"] }, { id: "mkt", name: "시장 분류(참고용)", kiwoom: ["코스닥_라이징스타", "코스닥_히든챔피언", "엔젤산업"] }] };
+// WZ-BEGIN
+const WZ = (() => {
+  const SRCW = { "연합뉴스 경제": 1.1, "연합뉴스 마켓": 1.1, "한국경제 증권": 1, "한국경제 경제": 1, "매일경제 증권": 1, "이데일리 증권": 0.95, "CNBC 시장": 1.1, "CNBC 기술": 1, "CNBC 주요": 1.1, "Yahoo Finance": 0.85, "MarketWatch": 1, "MarketWatch 실시간": 0.95, "Investing 증시": 0.9, "구글뉴스 뉴욕증시": 0.85, "구글뉴스 미국특징주": 0.85, "구글뉴스 US stocks": 0.8 };
+  const NOISE = /\[포토\]|\[사진\]|포토뉴스|\[인사\]|인사\]|부고|운세|날씨|\[칼럼\]|칼럼|사설|기고|오피니언|기자수첩|\[광고\]|이벤트|경품|당첨|\[게시판\]|오늘의 ?(?:운세|날씨)|podcast|video:|watch:|opinion|how to |best .{0,30} to buy|motley fool|quiz|newsletter|sponsored/i;
+  const FOREIGN_KO = /미국|뉴욕|연준|파월|나스닥|다우|S&P|월가|중국|일본|엔화|유럽|ECB|트럼프|백악관|美|中|日|엔비디아|테슬라|애플|마이크론|TSMC/;
+  const MACRO = /연준|FOMC|파월|기준금리|금리|국채|CPI|PCE|물가|인플레|고용|실업|비농업|GDP|성장률|소매판매|ISM|PMI|달러|환율|유가|OPEC|관세|무역수지|수출|수입|경상수지|한은|한국은행|기재부|금융위|정부|정책|규제|세제|예산|추경|밸류업|공매도|부동산|가계부채|경기|Fed\b|Powell|rate (?:cut|hike)|rates?\b|yield|Treasur|inflation|CPI|PCE|jobs|payroll|unemployment|jobless|GDP|recession|tariff|trade war|oil|crude|OPEC|dollar|yen|yuan|ECB|BOJ|stimulus|White House|Trump|central bank|economy|economic/i;
+  const CO = /실적|영업이익|순이익|매출|어닝|수주|공급계약|계약 체결|특징주|상한가|하한가|급등|급락|신고가|목표가|증자|자사주|합병|인수|M&A|FDA|임상|기술수출|기술이전|승인|출시|양산|투자 유치|IPO|상장|earnings|revenue|guidance|profit|beats?|miss(?:es)?|upgrade|downgrade|price target|acquir|merger|deal|buyback|shares? (?:jump|rise|fall|drop|soar|surge|sink|plunge|slide|rally)|stock (?:jumps|falls|soars|plunges|surges|sinks)|IPO|FDA|approval/i;
+  const WRAP = /마감|시황|장 마감|개장|출발|코스피|코스닥|뉴욕증시|증시 ?(?:요약|브리핑)|stock market today|stocks? (?:close|end|finish|open)|dow|nasdaq|s&p 500/i;
+  const HOT = /급등|급락|폭등|폭락|사상 ?최고|최고치|최저|쇼크|서프라이즈|어닝 ?서프|상한가|하한가|대규모|역대|soar|plunge|surge|tumble|record|crash|skyrocket|slump|beats|misses|biggest/i;
+  const DART = [[/단일판매|공급계약/, 3, "계약", "good"], [/영업\(잠정\)실적|잠정실적|매출액또는손익구조|손익구조/, 3, "실적", ""], [/유상증자|전환사채|신주인수권부사채|교환사채/, 3, "자금조달", "risk"], [/무상증자/, 3, "무상증자", "good"], [/자기주식|자사주/, 2.5, "자사주", "good"], [/합병|분할|영업양수|영업양도|타법인주식/, 2.5, "M&A·분할", ""], [/최대주주변경|경영권/, 3, "최대주주", ""], [/기술이전|기술도입|임상|품목허가|신약/, 3, "바이오", "good"], [/투자판단관련주요경영사항/, 2.5, "주요경영", ""], [/거래정지|관리종목|상장폐지|불성실공시|횡령|배임|소송|감사의견/, 3, "위험", "risk"], [/주식등의대량보유상황보고서/, 0.8, "지분", ""]];
+  const norm = (s) => String(s || "").replace(/\[[^\]]{1,20}\]|\([^)]{1,20}\)|【[^】]*】|<[^>]*>/g, " ").replace(/[^\p{L}\p{N}%.+\- ]/gu, " ").replace(/\s+/g, " ").trim().toLowerCase();
+  const STOP = new Set("the a an and or of to in on for with as at by from is are be its it this that after over into amid says said will new more than up down vs us 등 및 위해 대한 관련 오늘 이번 지난 위한 따른 통해 대해 속 것 수 더".split(" "));
+  const toks = (s) => new Set(norm(s).split(" ").filter((w) => w.length >= 2 && !STOP.has(w)));
+  // 글자 2개씩 묶음(조사가 붙는 한국어 제목 비교용)
+  const bigr = (s) => { const x = norm(s).replace(/\s/g, ""), o = new Set(); for (let i = 0; i < x.length - 1; i++) o.add(x.slice(i, i + 2)); return o; };
+  const dice = (A, B) => { let k = 0; for (const w of A) B.has(w) && k++; return A.size + B.size ? 2 * k / (A.size + B.size) : 0; };
+  function buildIndex(ta) {
+    const stocks = new Map(), themes = [];
+    for (const t of ta?.themes || []) {
+      const names = new Set();
+      for (const sb of t.subs || []) for (const [c, n] of sb.stocks || []) { names.add(n); stocks.has(n) || stocks.set(n, { code: c, name: n, theme: t.name }); }
+      const us = [...new Set([...(t.us || []), ...(t.subs || []).flatMap((x) => x.us || [])])];
+      themes.push({ id: t.id, name: t.name, names: [...names], us, words: [t.name.split(/[·\s]/)[0], ...(t.subs || []).map((x) => x.name.split(/[·\s]/)[0])].filter((w) => w && w.length >= 2) });
+    }
+    const US_NAME = { NVDA: "nvidia|엔비디아", AMD: "\\bamd\\b", MU: "micron|마이크론", AVGO: "broadcom|브로드컴", TSM: "tsmc|taiwan semi", MRVL: "marvell|마벨", TSLA: "tesla|테슬라", LLY: "eli lilly|일라이 ?릴리", MRNA: "moderna|모더나", PLTR: "palantir|팔란티어", IONQ: "ionq|아이온큐", RGTI: "rigetti|리게티", QBTS: "d-wave|디웨이브", CEG: "constellation energy", VST: "vistra", OKLO: "oklo|오클로", SMR: "nuscale|뉴스케일", GEV: "ge vernova|GE 버노바", ETN: "eaton|이튼", VRT: "vertiv|버티브", ANET: "arista|아리스타", LITE: "lumentum|루멘텀", COHR: "coherent|코히런트", CIEN: "ciena", LMT: "lockheed|록히드", RKLB: "rocket lab|로켓랩", COIN: "coinbase|코인베이스", MSTR: "microstrategy|strategy inc|마이크로스트래티지", ISRG: "intuitive surgical", AMAT: "applied materials|어플라이드", LRCX: "lam research|램리서치", ASML: "asml", WDC: "western digital", STX: "seagate|씨게이트", ALB: "albemarle|앨버말", CRWD: "crowdstrike|크라우드스트라이크", PANW: "palo alto", NOW: "servicenow", SNOW: "snowflake" };
+    for (const th of themes) th.re = new RegExp([...th.us.map((s) => US_NAME[s]).filter(Boolean), ...th.us.filter((s) => s.length >= 3).map((s) => `\\b${s}\\b`)].join("|") || "$^", "i");
+    // 미국 종목 → 국내 테마: 테마 대표(us)에 있으면 그 테마, 아니면 세부 테마
+    const sym = new Map();
+    for (const t of ta?.themes || []) {
+      for (const u of t.us || []) (sym.get(u) || sym.set(u, { top: [], sub: [] }).get(u)).top.push(t.name);
+      for (const sb of t.subs || []) for (const u of sb.us || []) (sym.get(u) || sym.set(u, { top: [], sub: [] }).get(u)).sub.push(t.name);
+    }
+    for (const [u, o] of sym) o.re = new RegExp([US_NAME[u], u.length >= 3 ? `\\b${u}\\b` : null].filter(Boolean).join("|") || "$^", "i");
+    const nameRe = stocks.size ? new RegExp([...stocks.keys()].filter((n) => n.length >= 2).sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g") : null;
+    return { stocks, themes, nameRe, sym };
+  }
+  function classify(it, IX) {
+    const t = it.title || "";
+    if (it.kind === "dart") {
+      const rep = it.report || t;
+      let hit = null;
+      for (const d of DART) if (d[0].test(rep)) { hit = d; break; }
+      if (!hit) return null;
+      const st = IX?.stocks ? [...IX.stocks.values()].find((s) => s.code === it.code) : null, fix = /정정/.test(rep);
+      if (hit[1] < 1 && !st) return null;
+      return { cat: "dart", region: "k", base: hit[1] * (fix ? 0.6 : 1) + (st ? 1.5 : 0), label: hit[2] + (fix ? "·정정" : ""), tone: hit[3], stocks: st ? [st] : [], themes: st ? [st.theme] : [] };
+    }
+    if (NOISE.test(t)) return null;
+    const region = it.lang === "en" || FOREIGN_KO.test(t) ? "g" : "k", isWrap = WRAP.test(t), isMac = MACRO.test(t), isCo = CO.test(t);
+    const stocks = [], themes = new Set();
+    if (IX?.nameRe) for (const m of t.matchAll(IX.nameRe)) { const s = IX.stocks.get(m[0]); s && !stocks.some((x) => x.code === s.code) && (stocks.push(s), themes.add(s.theme)); }
+    if (IX?.sym) for (const [, o] of IX.sym) if (o.re.test(t)) for (const nm of o.top.length ? o.top : o.sub) themes.add(nm);
+    let cat = isCo ? "co" : isMac ? "macro" : isWrap ? "wrap" : "etc";
+    // 지수·장 전체 흐름 기사는 '급등' 같은 말이 있어도 시황으로(특정 종목·실적·수주 언급이 없을 때)
+    if (isWrap && !stocks.length && !themes.size && !/실적|수주|계약|증자|임상|FDA|earnings|guidance|revenue/i.test(t)) cat = isMac && !/코스피|코스닥|뉴욕증시|dow|nasdaq|s&p/i.test(t) ? "macro" : "wrap";
+    stocks.length && cat === "etc" && (cat = "co");
+    const base = { macro: 3, co: 2.2, wrap: 1.2, etc: 0.4 }[cat] + (HOT.test(t) ? 1.5 : 0) + (stocks.length ? 1.6 : 0) + (themes.size && !stocks.length ? 0.8 : 0);
+    return { cat, region, base, label: "", tone: "", stocks, themes: [...themes] };
+  }
+  function cluster(items) {
+    const cs = [];
+    for (const it of items) {
+      const tk = toks(it.title), bg = bigr(it.title);
+      let best = null, bj = 0;
+      for (const c of cs) {
+        if (c.kind !== it.kind || c.kind === "dart") continue;
+        let inter = 0;
+        for (const w of tk) c.tk.has(w) && inter++;
+        const j = Math.max(inter / Math.max(1, Math.min(tk.size, c.tk.size)), dice(bg, c.bg) * 1.6);
+        const share = it.cls.stocks.some((s) => c.codes.has(s.code));
+        if ((j >= 0.6 || (share && inter >= 2)) && j > bj) bj = j, best = c;
+      }
+      if (best) { best.items.push(it); best.srcs.add(it.src); it.cls.stocks.forEach((s) => best.codes.add(s.code)); }
+      else cs.push({ kind: it.kind, tk, bg, items: [it], srcs: new Set([it.src]), codes: new Set(it.cls.stocks.map((s) => s.code)) });
+    }
+    return cs;
+  }
+  function rank(news, IX, nowMs, sinceMs) {
+    const items = [];
+    for (const it of news?.items || []) {
+      if (!it || !it.title) continue;
+      const ts = it.ts || nowMs;
+      if (ts < sinceMs || ts > nowMs + 36e5) continue;
+      const cls = classify(it, IX);
+      if (!cls) continue;
+      items.push({ ...it, ts, cls });
+    }
+    items.sort((a, b) => b.ts - a.ts);
+    const cs = cluster(items).map((c) => {
+      const head = c.items.slice().sort((a, b) => b.cls.base * (SRCW[b.src] || 0.9) - a.cls.base * (SRCW[a.src] || 0.9) || b.ts - a.ts)[0], newest = Math.max(...c.items.map((x) => x.ts)), ageH = Math.max(0, (nowMs - newest) / 36e5);
+      const stocks = [...new Map(c.items.flatMap((x) => x.cls.stocks).map((s) => [s.code, s])).values()], themes = [...new Set(c.items.flatMap((x) => x.cls.themes))];
+      const score = (head.cls.base * (SRCW[head.src] || 0.9) + Math.min(3, 0.7 * (c.srcs.size - 1))) * Math.exp(-ageH / (head.kind === "dart" ? 30 : 16));
+      return { head, items: c.items, n: c.items.length, nsrc: c.srcs.size, ts: newest, score, stocks, themes, cat: head.cls.cat, region: head.cls.region };
+    });
+    cs.sort((a, b) => b.score - a.score);
+    return cs;
+  }
+  // 호재·악재(제목 말 기준, 대략) — 매파/비둘기 발언은 따로
+  const GOOD = /급등|상승|강세|반등|최고|호조|호실적|수주|공급계약|흑자|상향|승인|허가|기술이전|기술수출|무상증자|자사주|순매수|돌파|신고가|사상 ?최대|증가|개선|비둘기|인하 기대|surge|soar|jump|rally|rises?\b|gains?\b|beats?\b|record high|upgrade|raises? (?:outlook|guidance|forecast)|approv|wins?\b|dovish|rate cut hopes/i;
+  const BAD = /급락|하락|약세|폭락|최저|부진|적자|하향|유상증자|전환사채|신주인수권|관세|제재|소송|횡령|배임|거래정지|관리종목|리콜|순매도|감소|악화|우려|쇼크|긴축|서두르지 않|신중론|매파|plunge|tumble|falls?\b|drops?\b|slump|sinks?\b|slides?\b|miss(?:es)?\b|downgrade|cuts? (?:guidance|forecast|outlook)|tariff|\bban\b|probe|lawsuit|recall|layoff|hawkish|no hurry|higher for longer|sticky/i;
+  function tone(c) {
+    const h = c.head;
+    if (h.kind === "dart") return h.cls.tone === "risk" ? "bad" : h.cls.tone === "good" ? "good" : "neu";
+    let g = 0, b = 0;
+    for (const x of c.items) { GOOD.test(x.title) && g++; BAD.test(x.title) && b++; }
+    return g > b ? "good" : b > g ? "bad" : "neu";
+  }
+  const TOPICS = [["반도체", /반도체|칩|chip|semiconductor|HBM|메모리|엔비디아|nvidia|마이크론|micron|TSMC|브로드컴|broadcom|\bAMD\b|SOX/i, ["AI 반도체", "메모리·HBM", "반도체 전공정 장비", "반도체 후공정·테스트"]], ["금리·환율", /금리|국채|연준|FOMC|파월|환율|달러|엔화|위안|물가|인플레|CPI|PCE|\bFed\b|Powell|yield|Treasur|dollar|inflation|rate (?:cut|hike)/i, []], ["에너지", /유가|원유|OPEC|석유|천연가스|LNG|\boil\b|crude|natural gas/i, ["석유·가스 시추"]], ["전력·원전", /원전|전력|변압기|SMR|전선|그리드|power grid|nuclear|utility/i, ["전력·원전·SMR", "데이터센터 인프라"]], ["바이오", /바이오|제약|임상|FDA|신약|비만|biotech|pharma|drug/i, ["바이오·제약"]], ["2차전지", /2차전지|배터리|전기차|양극재|리튬|battery|\bEV\b|lithium|tesla|테슬라/i, ["2차전지·전기차"]], ["방산·우주", /방산|방위|우주|위성|미사일|defense|space|missile/i, ["방산·우주"]], ["AI·소프트웨어", /\bAI\b|인공지능|소프트웨어|클라우드|데이터센터|software|cloud|data center/i, ["AI 소프트웨어", "데이터센터 인프라"]], ["양자·보안", /양자|퀀텀|보안|해킹|quantum|cyber/i, ["양자컴퓨터", "사이버보안"]], ["관세·무역", /관세|무역|수출|수입|tariff|trade/i, []]];
+  function topics(c) {
+    const out = [];
+    for (const [nm, re, th] of TOPICS) if (c.items.some((x) => re.test(x.title)) || c.themes.some((t) => th.includes(t))) out.push(nm);
+    return out;
+  }
+  return { classify, cluster, rank, buildIndex, norm, tone, topics, TOPICS: TOPICS.map((x) => x[0]) };
+})();
+// WZ-END
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const kst = (ms) => new Date(ms + 324e5);
+const hm = (ms) => { const d = kst(ms); return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
+const ago = (ms) => { const m = Math.round((Date.now() - ms) / 6e4); return m < 1 ? "방금" : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : `${Math.round(m / 1440)}일 전`; };
+const store = (k, v) => { try { v === undefined ? (v = localStorage.getItem(k)) : localStorage.setItem(k, v); } catch { } return v; };
+const IX = WZ.buildIndex(TA);
+let NEWS = null, US = null, WIN = store("wz.win") || "brief", TAB = "all", CHIP = "모두", OPEN = {};
+// ── 상단 지표 카드(가로 스크롤). us.json에 값이 있는 것만. inv=오르면 한국 증시에 부담(파란색)
+function metrics() {
+  const I = US?.indices || [], M = US?.market || {};
+  const ix = (sym, re) => I.find((x) => x.sym === sym) || I.find((x) => re && re.test(x.name || ""));
+  const mk = (...keys) => { for (const k of Object.keys(M)) if (keys.some((r) => r.test(k))) return M[k]; return null; };
+  const out = [], f2 = (v, d = 2) => Number(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const add = (label, o, fmt, inv = false, unit = "%") => { if (!o || !isFinite(o.chg ?? o.bp)) return; out.push({ label, v: o.close != null && isFinite(o.close) ? fmt(o.close) : null, chg: o.chg, bp: o.bp, inv, unit }); };
+  add("S&P 500", ix("^GSPC", /S&P500$/), (v) => f2(v));
+  add("나스닥", ix("^IXIC", /나스닥종합/), (v) => f2(v));
+  add("다우", ix("^DJI", /^다우/), (v) => f2(v));
+  add("필라델피아 반도체", ix("^SOX", /필라델피아/), (v) => f2(v));
+  const tn = mk(/10년/, /TNX/i) || ix("^TNX", /10년/); tn && add("미 10년물", { close: tn.close, chg: tn.chg, bp: tn.bp ?? (tn.chgAbs != null ? tn.chgAbs * 100 : null) }, (v) => `${f2(v)}%`, true);
+  add("달러지수", mk(/달러지수/, /DXY/i) || ix("DX-Y.NYB", /달러지수/), (v) => f2(v), true);
+  add("WTI", mk(/WTI/), (v) => `$${f2(v)}`);
+  add("원/달러 환율", mk(/원\/달러/, /USD\/?KRW/i), (v) => `${f2(v)}원`, true);
+  add("원/엔 환율 (100엔)", mk(/원\/엔/, /JPY/i), (v) => `${f2(v, 1)}원`, true);
+  add("원/위안 환율", mk(/원\/위안/, /CNY/i), (v) => `${f2(v, 1)}원`, true);
+  return out;
+}
+function renderCards() {
+  const ms = metrics();
+  $("cards").innerHTML = ms.map((m) => {
+    const ch = m.bp != null && isFinite(m.bp) && m.label === "미 10년물" ? m.bp : m.chg, s = ch > 0 ? 1 : ch < 0 ? -1 : 0, cls = s === 0 ? "" : (s > 0) !== m.inv ? "up" : "down";
+    const txt = m.label === "미 10년물" && m.bp != null && isFinite(m.bp) ? `${m.bp > 0 ? "+" : ""}${Math.round(m.bp)}bp` : `${ch > 0 ? "+" : ""}${(+ch).toFixed(2)}%`;
+    return `<div class="mc"><div class="l">${esc(m.label)}</div><div class="v ${m.v ? "" : cls}">${m.v ? esc(m.v) : esc(txt)}</div><div class="c ${cls}">${m.v ? esc(txt) : "전일 대비"}</div></div>`;
+  }).join("") || `<div class="empty">미국 지표가 아직 없습니다.</div>`;
+}
+function since(nowMs) {
+  if (WIN === "6h") return nowMs - 6 * 36e5;
+  if (WIN === "24h") return nowMs - 24 * 36e5;
+  const d = kst(nowMs); let t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 15, 30) - 324e5;
+  if (t > nowMs) t -= 864e5;
+  for (let g = 0; g < 4; g++) { const w = kst(t).getUTCDay(); if (w === 0 || w === 6) t -= 864e5; else break; }
+  return t;
+}
+const CATN = { macro: "경제·정책", co: "기업·업종", wrap: "시황", etc: "기타", dart: "공시" };
+// 국내 영향: 기사에 나온 우리 종목, 없으면 연결 테마의 대표 종목
+function krLink(c) {
+  if (c.stocks.length) return { who: c.stocks.slice(0, 5).map((s) => s.name), why: "기사에 직접 나온 종목" };
+  for (const th of c.themes) {
+    const T = (TA?.themes || []).find((x) => x.name === th);
+    if (!T) continue;
+    const who = [], mx = Math.max(...T.subs.map((s) => s.stocks.length));
+    for (let i = 0; i < mx && who.length < 5; i++) for (const sb of T.subs) { const x = sb.stocks[i]; x && !who.includes(x[1]) && who.length < 5 && who.push(x[1]); }
+    return { who, why: `${th} 테마(앱 분류표)` };
+  }
+  return null;
+}
+function itemHtml(c) {
+  const h = c.head, tn = c.tone, k = krLink(c), others = c.items.filter((x) => x !== h);
+  const kind = h.kind === "dart" ? `공시 · ${esc(h.cls.label)}` : `${c.region === "g" ? "해외" : "국내"} ${CATN[c.cat] || ""}`;
+  return `<article class="it"><div class="top"><span class="bd ${tn}">${tn === "good" ? "호재" : tn === "bad" ? "악재" : "중립"}</span><span class="imp ${c.high ? "" : "lo"}">${c.high ? "● 영향도 높음" : "○ 영향도 보통"}</span><span class="kind">· ${kind}</span></div>
+<div class="t"><a href="${esc(h.link)}" target="_blank" rel="noopener">${h.lang === "en" ? "🇺🇸 " : ""}${esc(h.title)}</a></div>
+${k ? `<div class="kr"><div class="l">국내 영향 · ${esc(k.why)}</div><div>${esc(k.who.join(", "))}</div></div>` : ""}
+<div class="meta"><span>${esc(h.src)} · ${hm(h.ts)} (${ago(h.ts)})</span>${c.nsrc > 1 ? `<span>· ${c.nsrc}개 매체 보도</span>` : ""}${c.tp.length ? `<span>· ${esc(c.tp.join(" · "))}</span>` : ""}</div>
+<div class="meta"><a class="go" href="${esc(h.link)}" target="_blank" rel="noopener">원문 보기</a>${others.length ? `<details class="more"><summary>같은 소식 ${others.length}건</summary><ul>${others.slice(0, 8).map((x) => `<li><a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.title)}</a> · ${esc(x.src)} ${hm(x.ts)}</li>`).join("")}</ul></details>` : ""}</div></article>`;
+}
+function checkpoints(cs) {
+  const ms = Object.fromEntries(metrics().map((m) => [m.label, m])), out = [], th = (US?.themes || []).filter((t) => isFinite(t.avg)).sort((a, b) => b.avg - a.avg);
+  const sox = ms["필라델피아 반도체"]?.chg;
+  sox >= 2 ? out.push("반도체 갭상승 여부") : sox <= -2 && out.push("반도체 갭하락 — 저가 매수 들어오는지");
+  for (const t of th.slice(0, 3)) if (t.avg >= 3 && !/반도체|메모리/.test(t.name)) out.push(`${t.name} 연결 종목 시초가 반응 (미국 ${t.avg > 0 ? "+" : ""}${t.avg}%)`);
+  const fx = ms["원/달러 환율"]?.chg; isFinite(fx) && Math.abs(fx) >= 0.4 && out.push(`원/달러 ${fx > 0 ? "상승" : "하락"} — 외국인 수급`);
+  const bp = ms["미 10년물"]?.bp; isFinite(bp) && Math.abs(bp) >= 5 && out.push(`미 금리 ${bp > 0 ? "상승" : "하락"} — 금리 민감주(성장·바이오) 흐름`);
+  const oil = ms["WTI"]?.chg; isFinite(oil) && Math.abs(oil) >= 2 && out.push(`유가 ${oil > 0 ? "급등" : "급락"} — 정유·항공·화학`);
+  cs.some((c) => c.cat === "macro" && c.region === "g" && /연준|파월|Fed|Powell|FOMC/i.test(c.head.title)) && out.push("연준 발언 이후 금리 기대 변화");
+  const risk = cs.filter((c) => c.head.kind === "dart" && c.tone === "bad" && c.stocks.length).map((c) => c.stocks[0].name);
+  risk.length && out.push(`관심 종목 악재 공시: ${[...new Set(risk)].slice(0, 3).join(", ")}`);
+  out.length || out.push("미국에서 오른 테마의 연결 종목 시초가 확인");
+  return out.slice(0, 5);
+}
+function render() {
+  const now = Date.now(), all = WZ.rank(NEWS, IX, now, since(now)).filter((c) => c.cat !== "etc");
+  const sc = all.map((c) => c.score).sort((a, b) => a - b), cut = Math.max(2.4, sc[Math.floor(sc.length * 0.7)] ?? 99);
+  for (const c of all) c.tone = WZ.tone(c), c.tp = WZ.topics(c), c.high = c.score >= cut || c.nsrc >= 3;
+  const s = String(US?.session || ""), wd = s ? "일월화수목금토"[new Date(Date.UTC(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8))).getUTCDay()] : "";
+  $("sub").textContent = `${s ? `미국 ${+s.slice(4, 6)}월 ${+s.slice(6)}일(${wd}) 정규장 기준 · ` : ""}뉴스 ${NEWS?.updatedAt ? hm(NEWS.updatedAt) + " 갱신" : "—"} · 한국 시장 영향 중심`;
+  const w = [];
+  NEWS?.updatedAt && now - NEWS.updatedAt > 90 * 6e4 && w.push(`뉴스가 ${ago(NEWS.updatedAt)} 갱신이 마지막입니다. 수집기가 멈췄을 수 있습니다.`);
+  US?.at && now - US.at > 30 * 36e5 && w.push(`미국 자료가 ${ago(US.at)} 것입니다.`);
+  $("warn").innerHTML = w.map((x) => `<div class="warn">${esc(x)}</div>`).join("");
+  const g = all.filter((c) => c.tone === "good"), b = all.filter((c) => c.tone === "bad"), nu = all.filter((c) => c.tone === "neu");
+  const tot = g.length + b.length || 1;
+  $("sum").innerHTML = `<div class="ct"><span class="up">호재 ${g.length}건</span><span class="down">악재 ${b.length}건</span></div><div class="meter"><i style="width:${g.length / tot * 100}%;background:var(--up)"></i><i style="width:${b.length / tot * 100}%;background:var(--down)"></i></div><div class="n">영향도 높음: 호재 ${g.filter((c) => c.high).length}건 · 악재 ${b.filter((c) => c.high).length}건 · 중립 ${nu.length}건 · 제목 말 기준 자동 판정(참고용)</div>`;
+  $("chk").innerHTML = `<b>📰 오늘 체크포인트</b><ul>${checkpoints(all).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
+  $("seg").innerHTML = [["all", "전체"], ["good", "호재"], ["bad", "악재"]].map(([k, n]) => `<button class="${TAB === k ? "on" : ""}" data-k="${k}">${n}</button>`).join("");
+  $("seg").querySelectorAll("button").forEach((x) => x.onclick = () => { TAB = x.dataset.k; render(); });
+  const chips = ["모두", "영향도 높음", ...WZ.TOPICS.filter((t) => all.some((c) => c.tp.includes(t))), ...(all.some((c) => c.head.kind === "dart") ? ["공시"] : [])];
+  chips.includes(CHIP) || (CHIP = "모두");
+  $("chips").innerHTML = chips.map((t) => `<button class="${CHIP === t ? "on" : ""}">${esc(t)}</button>`).join("");
+  $("chips").querySelectorAll("button").forEach((x, i) => x.onclick = () => { CHIP = chips[i]; render(); });
+  const pass = (c) => CHIP === "모두" || (CHIP === "영향도 높음" ? c.high : CHIP === "공시" ? c.head.kind === "dart" : c.tp.includes(CHIP));
+  const groups = [["good", "호재", g], ["bad", "악재", b], ["neu", "중립·시황", nu]].filter(([k]) => TAB === "all" || TAB === k);
+  $("list").innerHTML = groups.map(([k, n, cs]) => {
+    const xs = cs.filter(pass), lim = OPEN[k] ? 40 : 6;
+    return `<div class="grp"><h3>${n} <span class="cnt ${k}">${xs.length}건</span></h3>${xs.length ? xs.slice(0, lim).map(itemHtml).join("") : `<div class="empty">해당 소식이 없습니다.</div>`}${xs.length > lim ? `<button class="btnmore" data-k="${k}">${xs.length - lim}건 더 보기</button>` : ""}</div>`;
+  }).join("");
+  $("list").querySelectorAll(".btnmore").forEach((x) => x.onclick = () => { OPEN[x.dataset.k] = 1; render(); });
+  const fe = NEWS?.feeds || [];
+  $("foot").innerHTML = `<div>호재·악재와 영향도는 기사 제목의 말(급등·수주·증자·관세·매파 발언 등)과 보도 매체 수로 자동 판정한 참고 값입니다. 본문은 저장하지 않고 원문 링크로 연결합니다.</div><div>국내 영향은 앱 테마 분류표에서 연결된 종목입니다. 출처: ${fe.map((f) => `${esc(f.name)}${f.ok ? "" : "(실패)"}`).join(" · ")}</div>`;
+}
+function renderWin() {
+  const opts = [["brief", "어제 장 마감 이후"], ["6h", "최근 6시간"], ["24h", "24시간"]];
+  $("win").innerHTML = opts.map(([k, n]) => `<button class="${WIN === k ? "on" : ""}" data-k="${k}">${n}</button>`).join("");
+  $("win").querySelectorAll("button").forEach((x) => x.onclick = () => { WIN = x.dataset.k; store("wz.win", WIN); renderWin(), NEWS && render(); });
+}
+async function load() {
+  const get = async (u) => { try { const r = await fetch(`${u}?t=${Date.now()}`, { cache: "no-store" }); return r.ok ? await r.json() : null; } catch { return null; } };
+  $("reload").disabled = true;
+  const [n, u] = await Promise.all([get("news.json"), get("us.json")]);
+  $("reload").disabled = false;
+  n && (NEWS = n), u && (US = u);
+  renderCards();
+  if (!NEWS) { $("sub").textContent = "news.json을 읽지 못했습니다. 이 페이지는 앱과 같은 사이트(저장소 맨 위 폴더)에 있어야 합니다."; return; }
+  render();
+}
+$("reload").onclick = load;
+renderWin(), load(), setInterval(load, 5 * 6e4);
+document.addEventListener("visibilitychange", () => document.hidden || load());
+</script>
+</body>
+</html>
