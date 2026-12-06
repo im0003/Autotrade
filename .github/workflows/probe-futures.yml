@@ -1,0 +1,77 @@
+name: probe-futures
+# 선물 자료 출처 확인(조회만). Actions → probe-futures → Run workflow 로 실행하고, 로그를 Claude에게 보내 주세요.
+on:
+  workflow_dispatch:
+    inputs:
+      extra:
+        description: "extra urls, comma separated (optional)"
+        required: false
+        default: ""
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: probe
+        env:
+          EXTRA: ${{ github.event.inputs.extra }}
+        run: |
+          cat > /tmp/probe-futures.mjs <<'JS'
+          // 선물 자료 출처 확인(조회만, 저장 없음): ① 코스피200 야간선물 최종(종가·등락) ② 전일 주간 외국인 선물 순매수(계약·금액)
+          // 깃허브 서버에서 어느 곳이 읽히는지 보려는 시험입니다. 결과(로그)를 Claude에게 보내 주세요.
+          const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36";
+          const kst = (ms = Date.now()) => new Date(ms + 9 * 3600e3);
+          const ymd = (d) => d.toISOString().slice(0, 10).replace(/-/g, "");
+          console.log(`지금 ${kst().toISOString().slice(0, 16)} (KST)`);
+          // 최근 평일 3개(오늘 포함 안 함)
+          const days = []; for (let k = 1; days.length < 3 && k < 10; k++) { const d = kst(Date.now() - k * 864e5); d.getUTCDay() % 6 && days.push(ymd(d)); }
+          const strip = (h) => String(h).replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ");
+          async function get(url, opt = {}) {
+            const r = await fetch(url, { ...opt, headers: { "user-agent": UA, "accept-language": "ko-KR,ko;q=0.9", ...(opt.headers || {}) }, signal: AbortSignal.timeout(20000) });
+            const buf = new Uint8Array(await r.arrayBuffer()), ct = r.headers.get("content-type") || "";
+            let cs = /charset=([\w-]+)/i.exec(ct)?.[1];
+            if (!cs) { const head = new TextDecoder("latin1").decode(buf.slice(0, 2000)); cs = /charset=["']?([\w-]+)/i.exec(head)?.[1] || "utf-8"; }
+            let text; try { text = new TextDecoder(cs.toLowerCase().replace("ks_c_5601-1987", "euc-kr")).decode(buf); } catch { text = new TextDecoder().decode(buf); }
+            return { status: r.status, ct, text };
+          }
+          async function probe(name, url, opt, keys = ["외국인", "야간", "외국"]) {
+            try {
+              const { status, ct, text } = await get(url, opt);
+              console.log(`\n■ ${name}\n  ${url}\n  HTTP ${status} · ${ct.slice(0, 40)} · ${text.length}자`);
+              const isJson = /json/.test(ct) || /^\s*[\[{]/.test(text);
+              if (isJson) { console.log("  JSON 앞부분: " + text.replace(/\s+/g, " ").slice(0, 900)); return; }
+              const t = strip(text);
+              let shown = 0;
+              for (const k of keys) { let i = -1; while (shown < 4 && (i = t.indexOf(k, i + 1)) >= 0) { console.log(`  [${k}] …${t.slice(Math.max(0, i - 80), i + 260)}…`); shown++; i += 200; } }
+              shown || console.log("  (키워드 없음) 앞부분: " + t.slice(0, 400));
+            } catch (e) { console.log(`\n■ ${name}\n  ${url}\n  실패: ${String(e.message).slice(0, 150)}`); }
+          }
+          // 네이버 금융(PC)
+          await probe("네이버 코스피200 선물 화면", "https://finance.naver.com/sise/sise_index.naver?code=FUT");
+          await probe("네이버 선물 시간별 시세", "https://finance.naver.com/sise/sise_index_time.naver?code=FUT&thistime=" + ymd(kst()) + "235959&page=1", {}, ["체결", "시간"]);
+          for (const so of ["", "01", "02", "03", "04", "05", "06"]) await probe(`네이버 투자자별 매매동향(일별) sosok=${so || "없음"}`, `https://finance.naver.com/sise/investorDealTrendDay.naver?bizdate=${days[0]}&sosok=${so}`, {}, ["외국인", days[0].slice(2, 4) + "." + days[0].slice(4, 6)]);
+          await probe("네이버 투자자별 매매동향(선물 탭 후보)", "https://finance.naver.com/sise/sise_trans_style.naver");
+          // 네이버 모바일·실시간 API
+          await probe("네이버 모바일 FUT basic", "https://m.stock.naver.com/api/index/FUT/basic");
+          await probe("네이버 모바일 FUT price", "https://m.stock.naver.com/api/index/FUT/price?pageSize=5&page=1");
+          await probe("네이버 모바일 KPI200 basic", "https://m.stock.naver.com/api/index/KPI200/basic");
+          await probe("네이버 모바일 투자자(코스피)", "https://m.stock.naver.com/api/index/KOSPI/integration");
+          await probe("네이버 실시간 FUT", "https://polling.finance.naver.com/api/realtime/domestic/index/FUT");
+          await probe("네이버 실시간(예전 형식) FUT", "https://polling.finance.naver.com/api/realtime?query=SERVICE_INDEX:FUT");
+          // KRX 정보데이터시스템(로그인 필요 여부 확인)
+          const krx = (bld, extra) => probe(`KRX ${bld}`, "https://data.krx.co.kr/comm/bldAttendant/getJsonData.cmd", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded; charset=UTF-8", referer: "https://data.krx.co.kr/contents/MDC/MDI/mdiLoader/index.cmd", "x-requested-with": "XMLHttpRequest" }, body: new URLSearchParams({ bld, locale: "ko_KR", ...extra }).toString() });
+          await krx("dbms/MDC/STAT/standard/MDCSTAT13101", { prodId: "KRDRVFUK2I", strtDd: days[2], endDd: days[0], inqTpCd: "1", share: "1", money: "3" });
+          await krx("dbms/MDC/STAT/standard/MDCSTAT13102", { prodId: "KRDRVFUK2I", strtDd: days[2], endDd: days[0], inqTpCd: "2", share: "1", money: "3" });
+          await krx("dbms/MDC/STAT/standard/MDCSTAT12501", { prodId: "KRDRVFUK2I", trdDd: days[0], mktTpCd: "T" });
+          await krx("dbms/MDC/STAT/standard/MDCSTAT12501", { prodId: "KRDRVFUK2I", trdDd: days[0], mktTpCd: "E" });
+          // 다음 금융
+          await probe("다음 선물 시세", "https://finance.daum.net/api/quotes/K2FA020?summary=false", { headers: { referer: "https://finance.daum.net/" } });
+          await probe("다음 투자자(선물)", "https://finance.daum.net/api/investor/futures/days?page=1&perPage=5", { headers: { referer: "https://finance.daum.net/" } });
+          // 추가 주소(실행할 때 입력)
+          for (const u of String(process.env.EXTRA || "").split(",").map((s) => s.trim()).filter(Boolean)) await probe("추가 주소", u);
+          console.log("\n끝");
+          JS
+          node /tmp/probe-futures.mjs
