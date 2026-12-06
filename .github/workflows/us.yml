@@ -22,6 +22,8 @@ jobs:
         with:
           node-version: 20
       - name: collect
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
         run: |
           node scripts/collect-us.mjs us.json
           node scripts/collect-krflow.mjs us.json || echo "::warning::국내 수급 수집 실패(미국 자료는 저장됨)"
