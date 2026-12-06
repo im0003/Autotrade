@@ -68,15 +68,31 @@ button{font:inherit;color:inherit}
 .more ul{margin:6px 0 0;padding-left:16px}
 .btnmore{width:100%;border:1px dashed var(--line);background:none;border-radius:12px;padding:10px;color:var(--mute);cursor:pointer;margin-bottom:12px}
 .empty{color:var(--mute);font-size:.9rem;padding:8px 2px}
+.an{margin-top:14px;background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:16px;display:grid;gap:8px}
+.an .ah{display:flex;justify-content:space-between;align-items:center;font-size:1.08rem}
+.tone{font-weight:900;border-radius:999px;padding:3px 12px;background:var(--chip)}
+.tone.up{background:var(--upbg)}.tone.down{background:var(--downbg)}
+.an ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;font-size:.95rem}
+.an li{display:flex;gap:8px;align-items:flex-start}
+.dot{flex:none;font-size:.7rem;line-height:1.9;color:var(--mute)}
+.n{font-size:.78rem;color:var(--mute)}
+.kh{font-size:1.15rem;font-weight:900;margin:20px 0 0}
+.kcards .kc{flex:0 0 42%;max-width:190px;min-width:150px;scroll-snap-align:start;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:grid;gap:6px}
+.kc .l{font-size:.8rem;color:var(--mute)}.kc .v{font-size:1.3rem;font-weight:800;font-variant-numeric:tabular-nums}.kc .c{font-size:.84rem;font-weight:600}.kc .s{color:var(--mute);font-weight:500}
+.ft{width:100%;border-collapse:collapse;margin-top:12px;background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:.86rem;font-variant-numeric:tabular-nums}
+.ft th,.ft td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+.ft th:first-child{text-align:left;font-weight:700}.ft thead th{color:var(--mute);font-weight:600;font-size:.78rem}
 .foot{margin-top:20px;font-size:.74rem;color:var(--mute);display:grid;gap:4px}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="hd"><h1>간밤 미국 증시 브리핑</h1><button class="reload" id="reload">↻ 새로읽기</button></div>
+  <div class="hd"><h1>오늘 시장 브리핑</h1><button class="reload" id="reload">↻ 새로읽기</button></div>
   <div class="sub" id="sub">불러오는 중…</div>
   <div class="win" id="win"></div>
   <div id="warn"></div>
+  <div id="kr"></div>
+  <h2 class="kh">🇺🇸 간밤 미국 증시</h2>
   <div class="cards" id="cards"></div>
   <div class="panel">
     <div class="sum" id="sum"></div>
@@ -211,6 +227,87 @@ const kst = (ms) => new Date(ms + 324e5);
 const hm = (ms) => { const d = kst(ms); return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
 const ago = (ms) => { const m = Math.round((Date.now() - ms) / 6e4); return m < 1 ? "방금" : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : `${Math.round(m / 1440)}일 전`; };
 const store = (k, v) => { try { v === undefined ? (v = localStorage.getItem(k)) : localStorage.setItem(k, v); } catch { } return v; };
+// ── KR-BEGIN 국내 시장(us.json krIdx·krFlow·krFlowHist·krFund) + 규칙 기반 자동 분석
+const KR = (() => {
+  const eok = (v) => { if (v == null || !isFinite(v)) return "—"; const a = Math.abs(v), sg = v > 0 ? "+" : v < 0 ? "−" : ""; return sg + (a >= 1e4 ? (a / 1e4).toFixed(2) + "조" : Math.round(a).toLocaleString("ko-KR") + "억"); };
+  const pc = (v, d = 2) => v == null || !isFinite(v) ? "—" : `${v > 0 ? "+" : ""}${(+v).toFixed(d)}%`;
+  const cl = (v) => v > 0 ? "up" : v < 0 ? "down" : "";
+  const md = (d) => d ? `${+String(d).slice(4, 6)}/${+String(d).slice(6, 8)}` : "—";
+  function idx(name, U) {
+    const r = U?.krIdx?.[name];
+    if (!Array.isArray(r) || r.length < 25) return null;
+    const c = r.map((x) => +x[4]), n = c.length, ma = (k, end = n) => c.slice(end - k, end).reduce((a, b) => a + b, 0) / k;
+    const m20 = ma(20), m20p = ma(20, n - 5);
+    return { d: r[n - 1][0], close: c[n - 1], chg: (c[n - 1] / c[n - 2] - 1) * 100, chg5: (c[n - 1] / c[n - 6] - 1) * 100, m20, gap: (c[n - 1] / m20 - 1) * 100, slope: (m20 / m20p - 1) * 100, hi: Math.max(...r.slice(-1).map((x) => +x[2])), lo: Math.min(...r.slice(-1).map((x) => +x[3])) };
+  }
+  function fund(arr) {
+    if (!Array.isArray(arr) || !arr.length) return null;
+    const L = arr[arr.length - 1], P = arr[Math.max(0, arr.length - 6)], jo = (v) => v >= 1e12 ? v / 1e12 : v >= 1e6 ? v / 1e6 : v / 1e4; // 원 · 백만원 · 억원 중 크기로 판단
+    return { d: L.d, jo: jo(L.v), chg5: P && P !== L && P.v ? (L.v / P.v - 1) * 100 : null };
+  }
+  function ixUS(U, sym) { return (U?.indices || []).find((x) => x.sym === sym); }
+  // 자동 분석: 각 줄은 [점수, 글]. 점수 합으로 우호·중립·경계.
+  function analyze(U, ms) {
+    const k = U?.krFlow, out = [], kp = idx("KOSPI", U), nq = ms["나스닥"]?.chg, sox = ms["필라델피아 반도체"]?.chg, nt = k?.night?.chg, fx = ms["원/달러 환율"];
+    let sc = 0;
+    const add = (s, t) => { sc += s; out.push([s, t]); };
+    if (isFinite(nq) || isFinite(nt)) {
+      let t = `미국 나스닥 ${pc(nq)}${isFinite(sox) ? ` · 반도체 ${pc(sox)}` : ""}`;
+      if (isFinite(nt)) {
+        t += `, 야간선물 ${pc(nt)}.`;
+        if (nq <= -1 && nt > 0.3) t += " 미국은 빠졌지만 야간선물은 올라 국내가 상대적으로 강했습니다. 전날 국내 하락이 이미 반영됐다는 신호일 수 있어, 시초가가 크게 밀리지 않을 가능성이 있습니다.";
+        else if (nq >= 1 && nt < -0.3) t += " 미국은 올랐는데 야간선물은 약했습니다. 국내만의 악재가 있는지 확인이 필요합니다.";
+        else if (nt >= 0.7) t += " 야간선물이 강해 갭상승 출발 가능성이 있습니다.";
+        else if (nt <= -0.7) t += " 야간선물이 약해 갭하락 출발 가능성이 있습니다.";
+        else t += " 야간선물 변동이 작아 큰 갭 없이 출발할 가능성이 큽니다.";
+        add(nt >= 0.7 ? 1 : nt <= -0.7 ? -1 : 0, t);
+      } else add(nq >= 1 ? 1 : nq <= -1 ? -1 : 0, t + ".");
+    }
+    if (k?.fut?.flows || k?.kospi?.flows) {
+      const fF = k.fut?.flows?.foreign, sF = k.kospi?.flows?.foreign, H = U.krFlowHist || [];
+      const st = (key) => { const h = H.filter((x) => isFinite(x?.[key])); if (!h.length) return 0; const s = Math.sign(h[h.length - 1][key]); let n = 0; for (let i = h.length - 1; i >= 0 && s && Math.sign(h[i][key]) === s; i--) n++; return s * n; };
+      const sfS = st("spotF"), ffS = st("futF"), sx = (n) => Math.abs(n) >= 2 ? `(${Math.abs(n)}일째)` : "";
+      let t = `${md(k.bizdate)} 외국인: 현물 ${eok(sF)}${sx(sfS)} · 선물 ${eok(fF)}${sx(ffS)}.`, s = 0;
+      if (sF > 0 && fF > 0) t += " 현물·선물을 함께 샀습니다. 외국인 방향이 우호적입니다.", s = 1;
+      else if (sF < 0 && fF < 0) t += " 현물·선물을 함께 팔았습니다. 하락 쪽에 무게를 둔 흐름이라 경계가 필요합니다.", s = -1;
+      else if (sF < 0 && fF > 0) t += " 현물은 팔고 선물은 샀습니다. 헤지나 차익거래일 수 있어 방향을 단정하기 어렵습니다. 개장 후 외국인 현물이 매수로 도는지가 관건입니다.";
+      else if (sF > 0 && fF < 0) t += " 현물은 사고 선물은 팔았습니다. 현물 매수를 선물로 헤지했을 수 있습니다.";
+      add(s, t);
+    }
+    const b = k?.kospi?.breadth;
+    if (b && b.up + b.down > 0) {
+      const r = b.up / (b.up + b.down) * 100;
+      add(r < 30 ? -1 : r > 65 ? 1 : 0, `시장 체력: 코스피 상승 ${b.up}·하락 ${b.down}종목(상승 비율 ${r.toFixed(0)}%). ${r < 30 ? "하락 종목이 압도적이라 지수보다 체감 장세가 약했습니다." : r > 65 ? "오른 종목이 많아 상승이 고르게 퍼졌습니다." : "오른 종목과 내린 종목이 비슷했습니다."}`);
+    }
+    if (k?.kospi?.program?.total != null) { const p = k.kospi.program; Math.abs(p.total) >= 5000 && add(0, `프로그램 ${eok(p.total)}(차익 ${eok(p.arb)} · 비차익 ${eok(p.nonArb)}). 비차익이 크면 외국인 바스켓 매매 영향이 큽니다.`); }
+    if (kp) add(kp.gap < 0 && kp.slope < 0 ? -1 : kp.gap > 0 && kp.slope > 0 ? 1 : 0, `추세: 코스피 ${kp.close.toLocaleString("ko-KR", { maximumFractionDigits: 2 })}는 20일선(${Math.round(kp.m20).toLocaleString("ko-KR")})보다 ${pc(kp.gap, 1)}, 20일선은 ${kp.slope >= 0 ? "오르는 중" : "내리는 중"}입니다.${kp.gap > 0 && kp.gap < 2 ? " 20일선이 가까워 지지되는지 지켜볼 자리입니다." : kp.gap < 0 ? " 20일선 아래라 반등이 나와도 20일선에서 막힐 수 있습니다." : ""}`);
+    if (fx && isFinite(fx.chg)) Math.abs(fx.chg) >= 0.4 && add(fx.chg > 0 ? -0.5 : 0.5, `원/달러 ${fx.v || ""} (${pc(fx.chg)}). ${fx.chg > 0 ? "원화 약세는 외국인 매도 압력으로 이어질 수 있습니다." : "원화 강세는 외국인 매수에 우호적입니다."}`);
+    const dp = fund(U?.krFund?.deposit);
+    dp && isFinite(dp.chg5) && add(dp.chg5 >= 3 ? 0.5 : dp.chg5 <= -3 ? -0.5 : 0, `고객예탁금 ${dp.jo.toFixed(1)}조(${md(dp.d)}), 최근 5일 ${pc(dp.chg5, 1)}. ${dp.chg5 >= 3 ? "대기 자금이 늘고 있습니다." : dp.chg5 <= -3 ? "대기 자금이 빠지고 있습니다." : "큰 변화는 없습니다."}`);
+    const tone = sc >= 2 ? "우호" : sc <= -2 ? "경계" : "중립";
+    return { tone, sc, lines: out };
+  }
+  function render(U, ms) {
+    const k = U?.krFlow, el = document.getElementById("kr");
+    if (!el) return;
+    if (!k && !U?.krIdx) { el.innerHTML = ""; return; }
+    const A = analyze(U, ms), kp = idx("KOSPI", U), kq = idx("KOSDAQ", U), ewy = ixUS(U, "EWY"), fx = ms["원/달러 환율"];
+    const card = (l, v, c, sub) => `<div class="kc"><div class="l">${esc(l)}</div><div class="v">${esc(v)}</div><div class="c ${cl(c)}">${esc(pc(c))}${sub ? ` <span class="s">${esc(sub)}</span>` : ""}</div></div>`;
+    const cards = [kp && card(`코스피 (${md(kp.d)})`, kp.close.toLocaleString("ko-KR", { maximumFractionDigits: 2 }), kp.chg, `20일선 ${pc(kp.gap, 1)}`), kq && card(`코스닥 (${md(kq.d)})`, kq.close.toLocaleString("ko-KR", { maximumFractionDigits: 2 }), kq.chg, `20일선 ${pc(kq.gap, 1)}`), k?.night && card("야간선물 (KRX)", String(k.night.price), k.night.chg, "주간 종가 대비"), fx && card("원/달러", fx.v || "—", fx.chg), ewy && card("한국 ETF (EWY)", isFinite(ewy.close) ? (+ewy.close).toFixed(2) : "—", ewy.chg, "미국장")].filter(Boolean).join("");
+    const row = (n, f) => f ? `<tr><th>${n}</th><td class="${cl(f.personal)}">${eok(f.personal)}</td><td class="${cl(f.foreign)}">${eok(f.foreign)}</td><td class="${cl(f.inst)}">${eok(f.inst)}</td></tr>` : "";
+    const tbl = k ? `<table class="ft"><thead><tr><th>${md(k.bizdate)} 순매수</th><th>개인</th><th>외국인</th><th>기관</th></tr></thead><tbody>${row("코스피 현물", k.kospi?.flows)}${row("코스닥 현물", k.kosdaq?.flows)}${row("코스피200 선물", k.fut?.flows)}</tbody></table>
+<div class="n">프로그램(코스피) ${eok(k.kospi?.program?.total)} · 차익 ${eok(k.kospi?.program?.arb)} · 비차익 ${eok(k.kospi?.program?.nonArb)} &nbsp;|&nbsp; 상승 ${k.kospi?.breadth?.up ?? "—"}·하락 ${k.kospi?.breadth?.down ?? "—"} (코스닥 ${k.kosdaq?.breadth?.up ?? "—"}·${k.kosdaq?.breadth?.down ?? "—"})${k.stale ? " · 이전 값" : ""}</div>` : "";
+    const H = (U.krFlowHist || []).slice(-5).reverse();
+    const hist = H.length ? `<table class="ft"><thead><tr><th>외국인 흐름</th><th>현물(코스피)</th><th>선물</th><th>야간선물</th></tr></thead><tbody>${H.map((h) => `<tr><th>${md(h.d)}</th><td class="${cl(h.spotF)}">${eok(h.spotF)}</td><td class="${cl(h.futF)}">${eok(h.futF)}</td><td class="${cl(h.night)}">${h.night == null ? "—" : pc(h.night)}</td></tr>`).join("")}</tbody></table>` : "";
+    const dp = fund(U?.krFund?.deposit), cr = fund(U?.krFund?.credit);
+    const fnd = dp || cr ? `<div class="n">증시 자금(금융투자협회, 하루 늦게 발표): ${dp ? `고객예탁금 ${dp.jo.toFixed(1)}조(${md(dp.d)}, 5일 ${pc(dp.chg5, 1)})` : ""}${dp && cr ? " · " : ""}${cr ? `신용잔고 ${cr.jo.toFixed(1)}조(5일 ${pc(cr.chg5, 1)})` : ""}${U.krFund.stale ? " · 이전 값" : ""}</div>` : `<div class="n">고객예탁금: 아직 수집 전입니다.</div>`;
+    const tc = A.tone === "우호" ? "up" : A.tone === "경계" ? "down" : "";
+    el.innerHTML = `<div class="an"><div class="ah"><b>🧭 오늘 장 브리핑</b><span class="tone ${tc}">${A.tone}</span></div><ul>${A.lines.map(([s, t]) => `<li><span class="dot ${s > 0 ? "up" : s < 0 ? "down" : ""}">●</span>${esc(t)}</li>`).join("")}</ul><div class="n">전날 자료로 만든 규칙 기반 자동 분석입니다(AI가 실시간으로 쓴 글이 아님). 개장 뒤 외국인 수급이 바뀌면 판단도 달라집니다. 우리 앱 연구에서는 장세만 보고 비중을 줄이는 것이 효과가 없었으니, 매매 규칙은 그대로 두고 참고만 하세요.</div></div>
+<h2 class="kh">🇰🇷 국내 시장</h2><div class="cards kcards">${cards}</div>${tbl}${hist}${fnd}`;
+  }
+  return { render, analyze, idx, eok };
+})();
+// KR-END
 const IX = WZ.buildIndex(TA);
 let NEWS = null, US = null, WIN = store("wz.win") || "brief", TAB = "all", CHIP = "모두", OPEN = {};
 // ── 상단 지표 카드(가로 스크롤). us.json에 값이 있는 것만. inv=오르면 한국 증시에 부담(파란색)
@@ -234,6 +331,7 @@ function metrics() {
 }
 function renderCards() {
   const ms = metrics();
+  try { KR.render(US, Object.fromEntries(ms.map((m) => [m.label, m]))); } catch (e) { console.error(e); }
   $("cards").innerHTML = ms.map((m) => {
     const ch = m.bp != null && isFinite(m.bp) && m.label === "미 10년물" ? m.bp : m.chg, s = ch > 0 ? 1 : ch < 0 ? -1 : 0, cls = s === 0 ? "" : (s > 0) !== m.inv ? "up" : "down";
     const txt = m.label === "미 10년물" && m.bp != null && isFinite(m.bp) ? `${m.bp > 0 ? "+" : ""}${Math.round(m.bp)}bp` : `${ch > 0 ? "+" : ""}${(+ch).toFixed(2)}%`;
