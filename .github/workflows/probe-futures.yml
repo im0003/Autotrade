@@ -42,7 +42,7 @@ jobs:
               const { status, ct, text } = await get(url, opt);
               console.log(`\n■ ${name}\n  ${url}\n  HTTP ${status} · ${ct.slice(0, 40)} · ${text.length}자`);
               const isJson = /json/.test(ct) || /^\s*[\[{]/.test(text);
-              if (isJson) { console.log("  JSON 앞부분: " + text.replace(/\s+/g, " ").slice(0, 900)); return; }
+              if (isJson) { console.log("  JSON 앞부분: " + text.replace(/\s+/g, " ").slice(0, 6000)); return; }
               const t = strip(text);
               let shown = 0;
               for (const k of keys) { let i = -1; while (shown < 4 && (i = t.indexOf(k, i + 1)) >= 0) { console.log(`  [${k}] …${t.slice(Math.max(0, i - 80), i + 260)}…`); shown++; i += 200; } }
