@@ -17,7 +17,8 @@ const flows = (d) => d ? { bizdate: d.bizdate, personal: num(d.personalValue), f
 async function market(code) {
   const x = await j(`https://m.stock.naver.com/api/index/${code}/integration`);
   const ud = x.upDownStockInfo, pg = x.programTrendInfo;
-  return { flows: flows(x.dealTrendInfo), program: pg ? { bizdate: pg.bizdate, arb: num(pg.indexDifferenceReal), nonArb: num(pg.indexBiDifferenceReal), total: num(pg.indexTotalReal) } : null, breadth: ud ? { up: num(ud.riseCount), upper: num(ud.upperCount), down: num(ud.fallCount), lower: num(ud.lowerCount), flat: num(ud.steadyCount) } : null };
+  const top = (x.enrollStocks || []).filter((s) => !/우B?$|\d우$/.test(s.stockName || "")).slice(0, 10).map((s) => ({ c: s.itemCode, n: s.stockName, chg: num(s.fluctuationsRatio) }));
+  return { top, flows: flows(x.dealTrendInfo), program: pg ? { bizdate: pg.bizdate, arb: num(pg.indexDifferenceReal), nonArb: num(pg.indexBiDifferenceReal), total: num(pg.indexTotalReal) } : null, breadth: ud ? { up: num(ud.riseCount), upper: num(ud.upperCount), down: num(ud.fallCount), lower: num(ud.lowerCount), flat: num(ud.steadyCount) } : null };
 }
 async function tvNight(ref) {
   // KRX 코스피200 선물 연결물(K2I1!) — 야간 세션 포함 여부는 로그로 확인
