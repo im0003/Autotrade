@@ -61,6 +61,11 @@ async function funds() {
   } catch (e) { console.log("신용공여잔고 실패: " + String(e.message).slice(0, 150)); }
   return out.deposit || out.credit ? out : null;
 }
+// 국내 지수 일봉(us.json krIdx: [날짜, 시가, 고가, 저가, 종가]) — 장 마감 뒤 실행 때 그날 봉을 더하거나 고친다(collect-us 는 아침에만 돈다)
+async function idxRows(code) {
+  const x = await j(`https://m.stock.naver.com/api/index/${code}/price?pageSize=5&page=1`);
+  return (Array.isArray(x) ? x : []).map((r) => [String(r.localTradedAt || "").replace(/-/g, "").slice(0, 8), num(r.openPrice), num(r.highPrice), num(r.lowPrice), num(r.closePrice)]).filter((r) => r[0].length === 8 && r[4] > 0);
+}
 const res = { at: Date.now() }, errs = [];
 try {
   const f = await j("https://m.stock.naver.com/api/index/FUT/basic");
@@ -82,6 +87,16 @@ const ok = res.bizdate && (res.fut?.flows || res.kospi?.flows);
 if (ok) { const row = { d: res.bizdate, futF: res.fut?.flows?.foreign ?? null, futClose: res.fut?.close ?? null, futChg: res.fut?.chg ?? null, spotF: res.kospi?.flows?.foreign ?? null, spotFQ: res.kosdaq?.flows?.foreign ?? null, prog: res.kospi?.program?.total ?? null, up: res.kospi?.breadth?.up ?? null, down: res.kospi?.breadth?.down ?? null, night: res.night?.chg ?? null }; const i = hist.findIndex((h) => h.d === row.d); i >= 0 ? (hist[i] = { ...hist[i], ...row, night: row.night ?? hist[i].night }) : hist.push(row); hist.sort((a, b) => a.d < b.d ? -1 : 1); }
 cur.krFlow = ok ? res : prev?.krFlow ? { ...prev.krFlow, stale: true } : res;
 cur.krFlowHist = hist.slice(-30);
+cur.krIdx = cur.krIdx || prev?.krIdx || {};
+for (const [name, code] of [["KOSPI", "KOSPI"], ["KOSDAQ", "KOSDAQ"]]) {
+  try {
+    const add = await idxRows(code), rows = Array.isArray(cur.krIdx[name]) ? cur.krIdx[name].slice() : [];
+    for (const r of add) { const i = rows.findIndex((x) => x[0] === r[0]); i >= 0 ? (rows[i] = r) : rows.push(r); }
+    rows.sort((a, b) => a[0] < b[0] ? -1 : 1);
+    cur.krIdx[name] = rows.slice(-260);
+    console.log(`국내 지수 ${name}: 마지막 ${rows.at(-1)?.[0]} ${rows.at(-1)?.[4]}`);
+  } catch (e) { console.log(`국내 지수 ${name} 실패: ${String(e.message).slice(0, 80)}`); }
+}
 cur.krFund = fd || (prev?.krFund ? { ...prev.krFund, stale: true } : null);
 fs.writeFileSync(out, JSON.stringify(cur));
 const e = (v) => v == null ? "—" : `${v > 0 ? "+" : ""}${v.toLocaleString("ko-KR")}억`;
