@@ -68,7 +68,9 @@ try {
   res.fut = { close: num(f.closePrice), chg: num(f.fluctuationsRatio), at: f.localTradedAt, month: f.month || null, flows: flows(fl) };
 } catch (e) { errs.push("선물 " + e.message); }
 for (const [k, code] of [["kospi", "KOSPI"], ["kosdaq", "KOSDAQ"]]) { try { res[k] = await market(code); } catch (e) { errs.push(`${code} ${e.message}`); } }
-const night = await tvNight(res.fut?.close);
+// 야간선물은 아침(00~09시)에만 — 저녁 실행 때는 야간장이 진행 중이라 최종값이 아님
+const kh = new Date(Date.now() + 9 * 3600e3).getUTCHours();
+const night = kh < 9 ? await tvNight(res.fut?.close) : (console.log("야간선물: 저녁 실행이라 건너뜀(아침에 최종값)"), null);
 const fd = await funds();
 if (night) res.night = night;
 res.bizdate = res.fut?.flows?.bizdate || res.kospi?.flows?.bizdate || null;
