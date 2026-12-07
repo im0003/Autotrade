@@ -1,0 +1,39 @@
+name: collect-krflow
+# 장 마감 뒤 국내 수급(us.json krFlow)만 갱신합니다. 한국 월~금 16:10 · 18:10 · 20:10 (UTC 07:10 · 09:10 · 11:10).
+# 아침(06:05~)에는 collect-us 가 미국 자료와 함께 다시 받고, 그때 야간선물 최종값도 들어옵니다.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "10 7,9,11 * * 1-5"
+permissions:
+  contents: write
+concurrency:
+  group: repo-write
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: collect
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: node scripts/collect-krflow.mjs us.json
+      - name: save
+        run: |
+          git config user.name "news-bot"
+          git config user.email "news-bot@users.noreply.github.com"
+          git add us.json
+          git diff --cached --quiet && exit 0
+          git commit -m "krflow update"
+          for i in 1 2 3 4 5; do
+            if git push; then exit 0; fi
+            echo "push 거절 — 최신을 받아 다시 시도 ($i/5)"
+            git pull --rebase origin main || git rebase --abort 2>/dev/null
+            sleep $((i * 2))
+          done
+          echo "::error::5번 시도했지만 저장하지 못했습니다"
+          exit 1
