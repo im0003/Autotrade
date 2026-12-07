@@ -24,7 +24,7 @@ export const FEEDS = [
   { name: "구글뉴스 미국특징주", url: "https://news.google.com/rss/search?q=%EB%AF%B8%EC%A6%9D%EC%8B%9C+%ED%8A%B9%EC%A7%95%EC%A3%BC+when:1d&hl=ko&gl=KR&ceid=KR:ko", lang: "ko" },
   { name: "구글뉴스 US stocks", url: "https://news.google.com/rss/search?q=stock+market+today+Nasdaq+when:1d&hl=en-US&gl=US&ceid=US:en", lang: "en" },
 ];
-const MAX_AGE_MS = 36 * 3600e3, MAX_ITEMS = 500;
+const MAX_AGE_MS = 36 * 3600e3, MAX_ITEMS = 1500;
 
 const ENT = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&apos;": "'", "&nbsp;": " " };
 const unesc = (s) => String(s || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/&(?:amp|lt|gt|quot|apos|nbsp|#39);/g, (m) => ENT[m]).replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
