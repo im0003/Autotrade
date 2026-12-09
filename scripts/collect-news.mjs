@@ -22,9 +22,16 @@ export const FEEDS = [
   // 구글 뉴스 검색 피드: 한국어 '뉴욕증시·특징주' 기사와 영어 '주식시장 오늘' 기사를 한꺼번에 모은다
   { name: "구글뉴스 뉴욕증시", url: "https://news.google.com/rss/search?q=%EB%89%B4%EC%9A%95%EC%A6%9D%EC%8B%9C+when:1d&hl=ko&gl=KR&ceid=KR:ko", lang: "ko" },
   { name: "구글뉴스 미국특징주", url: "https://news.google.com/rss/search?q=%EB%AF%B8%EC%A6%9D%EC%8B%9C+%ED%8A%B9%EC%A7%95%EC%A3%BC+when:1d&hl=ko&gl=KR&ceid=KR:ko", lang: "ko" },
+  // Z328 국내 특징주·급등 기사 보강(사용자 요청 12/09 — 빅웨이브로보틱스·AI 에이전트 관련주 상한가 기사가 앱 점수에 안 잡힘)
+  { name: "구글뉴스 국내특징주", url: "https://news.google.com/rss/search?q=%ED%8A%B9%EC%A7%95%EC%A3%BC%20-%EB%AF%B8%EA%B5%AD%20-%EB%89%B4%EC%9A%95+when:1d&hl=ko&gl=KR&ceid=KR:ko", lang: "ko" },
+  { name: "구글뉴스 상한가", url: "https://news.google.com/rss/search?q=%EC%83%81%ED%95%9C%EA%B0%80+when:1d&hl=ko&gl=KR&ceid=KR:ko", lang: "ko" },
+  { name: "구글뉴스 코스닥 급등", url: "https://news.google.com/rss/search?q=%EC%BD%94%EC%8A%A4%EB%8B%A5%20%EA%B8%89%EB%93%B1+when:1d&hl=ko&gl=KR&ceid=KR:ko", lang: "ko" },
+  { name: "구글뉴스 공급계약", url: "https://news.google.com/rss/search?q=%EA%B3%B5%EA%B8%89%EA%B3%84%EC%95%BD%20%EC%B2%B4%EA%B2%B0+when:1d&hl=ko&gl=KR&ceid=KR:ko", lang: "ko" },
+  { name: "구글뉴스 수주", url: "https://news.google.com/rss/search?q=%EC%88%98%EC%A3%BC%20%EC%A3%BC%EA%B0%80+when:1d&hl=ko&gl=KR&ceid=KR:ko", lang: "ko" },
+  { name: "구글뉴스 관련주", url: "https://news.google.com/rss/search?q=%EA%B4%80%EB%A0%A8%EC%A3%BC%20%EA%B0%95%EC%84%B8+when:1d&hl=ko&gl=KR&ceid=KR:ko", lang: "ko" },
   { name: "구글뉴스 US stocks", url: "https://news.google.com/rss/search?q=stock+market+today+Nasdaq+when:1d&hl=en-US&gl=US&ceid=US:en", lang: "en" },
 ];
-const MAX_AGE_MS = 36 * 3600e3, MAX_ITEMS = 1500;
+const MAX_AGE_MS = 36 * 3600e3, MAX_ITEMS = 2000;
 
 const ENT = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&apos;": "'", "&nbsp;": " " };
 const unesc = (s) => String(s || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/&(?:amp|lt|gt|quot|apos|nbsp|#39);/g, (m) => ENT[m]).replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
