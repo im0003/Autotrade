@@ -41,6 +41,7 @@ export const US_THEMES = [
   { id: "apple", name: "애플·스마트폰 부품", kr: ["스마트폰_애플 관련주","휴대폰_카메라","휴대폰_RF부품"], syms: ["AAPL","QCOM","SWKS"] },
   { id: "auto", name: "자동차", kr: ["자동차_전장화 수혜","자동차_차량경량화 수혜","타이어"], syms: ["GM","F","TM"] },
   { id: "payment", name: "결제·핀테크", kr: ["전자결제","전자결제_B2B"], syms: ["PYPL","XYZ","AFRM","V"] },
+  { id: "logistics", name: "물류·택배", kr: ["운송_육상운송"], syms: ["UPS","FDX","ODFL","XPO","JBHT"] },
   { id: "cmach", name: "건설기계", kr: ["기계_건설기계"], syms: ["CAT","DE"] },
   // 세부분류별 미국 종목(분류표 shared/themes.json 과 같아야 한다 — test/themes.test.js 가 확인)
   { id: "dcinfra.power_equip", sub: true, name: "데이터센터 인프라 · 전력기기·변압기", kr: [], syms: ["ETN","HUBB","POWL","GEV"] },
@@ -62,7 +63,7 @@ export const US_SECTORS = [
   ["XES", "석유 장비·서비스(시추)", "industry", "oilgas"], ["OIH", "석유 서비스(시추·유전)", "industry", "oilgas"], ["XOP", "석유·가스 탐사·생산", "industry", "oilgas"],
   ["SMH", "반도체", "industry", "aichip"], ["XSD", "반도체(동일가중)", "industry", "aichip"], ["IGV", "소프트웨어", "industry", "software"], ["CLOU", "클라우드", "industry", "software"], ["AIQ", "인공지능", "industry", "software"],
   ["HACK", "사이버보안", "industry", "security"], ["XBI", "바이오텍", "industry", "bio"], ["XPH", "제약", "industry", "bio"], ["IHI", "의료기기", "industry", "medtech"], ["XHS", "헬스케어 서비스", "industry", null],
-  ["XAR", "항공우주·방산", "industry", "space"], ["UFO", "우주", "industry", "space"], ["JETS", "항공사", "industry", "airline"], ["XTN", "운송", "industry", null],
+  ["XAR", "항공우주·방산", "industry", "space"], ["UFO", "우주", "industry", "space"], ["JETS", "항공사", "industry", "airline"], ["XTN", "운송", "industry", "logistics"],
   ["LIT", "리튬·배터리", "industry", "battery"], ["DRIV", "자율주행·전기차", "industry", "battery"], ["TAN", "태양광", "industry", "solar"], ["ICLN", "청정에너지", "industry", null],
   ["NLR", "원자력", "industry", "power"], ["URA", "우라늄", "industry", "power"], ["GRID", "스마트그리드", "industry", "dcinfra"], ["SRVR", "데이터센터", "industry", "dcinfra"],
   ["BOTZ", "로봇·AI 장비", "industry", "robot"], ["QTUM", "양자컴퓨팅", "industry", "quantum"], ["BLOK", "블록체인", "industry", "crypto"], ["BITO", "비트코인 선물", "industry", "crypto"],
