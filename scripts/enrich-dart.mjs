@@ -1,0 +1,63 @@
+// 공시 본문에서 숫자 뽑기 — archive-news.mjs 다음에 실행. 보관함(오늘·어제)의 공급계약·수주·자사주 공시에 det를 붙인다.
+//  det = { amt: 계약(취득)금액 원, pct: 최근 매출액 대비 %, cp: 계약상대, from, to: 계약기간, err? }
+//  - DART 공개 뷰어(dart.fss.or.kr)에서 본문 HTML을 읽음(키 불필요). 실행마다 최대 MAX건, 실패는 2번까지만 다시 시도.
+//  - 기사 본문은 저장하지 않음(공개 저장소). 공시에서 뽑은 숫자만 남김.
+//  - 사용: node scripts/enrich-dart.mjs [archive 폴더]
+import fs from "node:fs";
+import path from "node:path";
+const dir = process.argv[2] || "archive", MAX = 15;
+const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36";
+const WANT = /단일판매.?공급계약|공급계약체결|수주|자기주식.?취득|신규시설투자|유형자산.?취득/;
+const kst = (ms) => new Date(ms + 9 * 36e5).toISOString().slice(0, 10).replace(/-/g, "");
+const num = (s) => { const n = Number(String(s || "").replace(/[^\d.\-]/g, "")); return Number.isFinite(n) && String(s || "").match(/\d/) ? n : null; };
+async function text(url) {
+  const r = await fetch(url, { headers: { "user-agent": UA, referer: "https://dart.fss.or.kr/" }, signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const buf = new Uint8Array(await r.arrayBuffer()), head = new TextDecoder("latin1").decode(buf.slice(0, 2000));
+  const cs = /charset=["']?([\w-]+)/i.exec(r.headers.get("content-type") || "")?.[1] || /charset=["']?([\w-]+)/i.exec(head)?.[1] || "utf-8";
+  try { return new TextDecoder(cs).decode(buf); } catch { return new TextDecoder("utf-8").decode(buf); }
+}
+const plain = (h) => h.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;|&#160;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ");
+export function extract(t) {
+  const d = {};
+  const amt = /(계약금액|취득예정금액|투자금액|확정계약금액)[^\d]{0,40}([\d,]{5,})/.exec(t);
+  amt && (d.amt = num(amt[2]));
+  const pct = /(매출액\s*대비|자기자본\s*대비|자산총액\s*대비)\s*\(?\s*%?\s*\)?[^\d\-]{0,12}([\d.]+)/.exec(t);
+  pct && (d.pct = num(pct[2]), d.pctOf = pct[1].replace(/\s/g, ""));
+  const cp = /계약\s*상대(?:방)?\s*(?:명)?\s*[:：]?\s*([^\s].{1,40}?)\s+(?:-|최근|회사와의|주요사업|사업장|계약|$)/.exec(t);
+  cp && (d.cp = cp[1].trim().slice(0, 40));
+  const per = /시작일\s*[:：]?\s*(\d{4}[-.]\d{2}[-.]\d{2})[\s\S]{0,40}?종료일\s*[:：]?\s*(\d{4}[-.]\d{2}[-.]\d{2})/.exec(t);
+  per && (d.from = per[1], d.to = per[2]);
+  const what = /(판매|공급)계약\s*내용\s*[:：]?\s*([^\s].{1,50}?)\s+(?:\d+\.|-|계약|조건|확정|$)/.exec(t);
+  what && (d.what = what[2].trim().slice(0, 50));
+  return d;
+}
+async function detail(rcept) {
+  const main = await text(`https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${rcept}`);
+  const m = /viewDoc\(\s*'(\d+)'\s*,\s*'(\d+)'\s*,\s*'?([^',)]*)'?\s*,\s*'?([^',)]*)'?\s*,\s*'?([^',)]*)'?\s*,\s*'([^']*)'/.exec(main);
+  let url;
+  if (m) url = `https://dart.fss.or.kr/report/viewer.do?rcpNo=${m[1]}&dcmNo=${m[2]}&eleId=${m[3] || 0}&offset=${m[4] || 0}&length=${m[5] || 0}&dtd=${m[6]}`;
+  else { const dc = /dcmNo['"]?\]?\s*=\s*["'](\d+)/.exec(main)?.[1]; if (!dc) throw new Error("문서번호 못 찾음"); url = `https://dart.fss.or.kr/report/viewer.do?rcpNo=${rcept}&dcmNo=${dc}&eleId=0&offset=0&length=0&dtd=dart3.xsd`; }
+  return extract(plain(await text(url)));
+}
+async function run() {
+  let done = 0, ok = 0;
+  for (const d of [kst(Date.now()), kst(Date.now() - 864e5)]) {
+    const f = path.join(dir, d + ".json");
+    let cur; try { cur = JSON.parse(fs.readFileSync(f, "utf8")); } catch { continue; }
+    let changed = false;
+    for (const x of cur.items || []) {
+      if (done >= MAX) break;
+      if (x.kind !== "dart" || !x.rcept || !WANT.test(x.report || x.title || "")) continue;
+      if (x.det && (!x.det.err || (x.det.tries || 0) >= 2)) continue;
+      done++;
+      try { const det = await detail(x.rcept); x.det = Object.keys(det).length ? det : { err: "숫자 없음", tries: (x.det?.tries || 0) + 1 }; Object.keys(det).length && ok++; console.log(`${x.corp} ${x.report}: ${JSON.stringify(x.det)}`); }
+      catch (e) { x.det = { err: String(e.message).slice(0, 60), tries: (x.det?.tries || 0) + 1 }; console.log(`${x.corp} 실패: ${x.det.err}`); }
+      changed = true;
+      await new Promise((r) => setTimeout(r, 400));
+    }
+    changed && fs.writeFileSync(f, JSON.stringify(cur));
+  }
+  console.log(`공시 본문 숫자: 시도 ${done} · 성공 ${ok}`);
+}
+if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, "/").split("/").pop())) run().catch((e) => { console.log("공시 본문 단계 실패(계속): " + e.message); });

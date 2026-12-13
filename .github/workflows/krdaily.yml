@@ -1,0 +1,39 @@
+name: collect-krdaily
+# 국내 일봉 요약(kr-daily.json) — 무료 공개 시세(네이버 일봉·트레이딩뷰 스캐너). Claude 아침 브리핑·앱이 읽음.
+# 한국 월~금 16:20 · 20:20 (UTC 07:20 · 11:20), 다음 날 새벽 06:35 보충 (UTC 일~목 21:35).
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "20 7,11 * * 1-5"
+    - cron: "35 21 * * 0-4"
+permissions:
+  contents: write
+concurrency:
+  group: krdaily
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: collect
+        run: node scripts/collect-krdaily.mjs kr-daily.json
+      - name: save
+        run: |
+          git config user.name "news-bot"
+          git config user.email "news-bot@users.noreply.github.com"
+          git add kr-daily.json
+          git diff --cached --quiet && exit 0
+          git commit -m "krdaily update"
+          for i in 1 2 3 4 5; do
+            if git push; then exit 0; fi
+            echo "push 거절 — 최신을 받아 다시 시도 ($i/5)"
+            git pull --rebase origin main || git rebase --abort 2>/dev/null
+            sleep $((i * 2))
+          done
+          echo "::error::5번 시도했지만 저장하지 못했습니다"
+          exit 1
