@@ -41,7 +41,7 @@ async function detail(rcept) {
     const v = /(\/report\/viewer\.do\?[^"'\s<>]+)/.exec(main)?.[1], dc = /dcmNo['"]?\]?\s*[:=]\s*["']?(\d+)/.exec(main)?.[1];
     if (v) url = "https://dart.fss.or.kr" + v.replace(/&amp;/g, "&");
     else if (dc) url = `https://dart.fss.or.kr/report/viewer.do?rcpNo=${rcept}&dcmNo=${dc}&eleId=0&offset=0&length=0&dtd=dart3.xsd`;
-    else { const d0 = extract(plain(main)); if (Object.keys(d0).length) return d0; if (!globalThis.__dbg) { globalThis.__dbg = 1; const i = main.search(/viewDoc|viewer|dcmNo|iframe|location/); console.log(`[진단] ${rcept} 길이 ${main.length} · ${main.slice(Math.max(0, i - 80), i + 300).replace(/\s+/g, " ")}`); } throw new Error("문서번호 못 찾음"); }
+    else { const d0 = extract(plain(main)); if (Object.keys(d0).length) return d0; if (!globalThis.__dbg) { globalThis.__dbg = 1; const i = main.search(/viewDoc|viewer|dcmNo|iframe|location/); console.log(`[진단] ${rcept} 길이 ${main.length}`); const seen = new Set(); for (const m2 of main.matchAll(/[\w\/.-]+\.(?:do|xml|htm|html)\??[^"'\s<>)]{0,120}/g)) { if (seen.size > 25) break; seen.has(m2[0]) || (seen.add(m2[0]), console.log("[진단] " + m2[0])); } for (const m2 of main.matchAll(/.{0,80}(?:rcpNo|dcm|eleId|offset)[^\n]{0,160}/g)) { console.log("[진단줄] " + m2[0].replace(/\s+/g, " ")); if (++globalThis.__dbg > 12) break; } } throw new Error("문서번호 못 찾음"); }
   }
   return extract(plain(await text(url)));
 }
