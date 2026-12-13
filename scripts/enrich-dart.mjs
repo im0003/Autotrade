@@ -5,7 +5,7 @@
 //  - 사용: node scripts/enrich-dart.mjs [archive 폴더]
 import fs from "node:fs";
 import path from "node:path";
-const dir = process.argv[2] || "archive", MAX = 15;
+const dir = process.argv[2] || "archive", MAX = 15, V = 2;   // V: 뽑기 방식 판 — 바뀌면 전에 실패한 것도 다시 시도
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36";
 const WANT = /단일판매.?공급계약|공급계약체결|수주|자기주식.?취득|신규시설투자|유형자산.?취득/;
 const kst = (ms) => new Date(ms + 9 * 36e5).toISOString().slice(0, 10).replace(/-/g, "");
@@ -41,7 +41,7 @@ async function detail(rcept) {
     const v = /(\/report\/viewer\.do\?[^"'\s<>]+)/.exec(main)?.[1], dc = /dcmNo['"]?\]?\s*[:=]\s*["']?(\d+)/.exec(main)?.[1];
     if (v) url = "https://dart.fss.or.kr" + v.replace(/&amp;/g, "&");
     else if (dc) url = `https://dart.fss.or.kr/report/viewer.do?rcpNo=${rcept}&dcmNo=${dc}&eleId=0&offset=0&length=0&dtd=dart3.xsd`;
-    else { if (!globalThis.__dbg) { globalThis.__dbg = 1; const i = main.search(/viewDoc|viewer|dcmNo|iframe|location/); console.log(`[진단] ${rcept} 길이 ${main.length} · ${main.slice(Math.max(0, i - 80), i + 300).replace(/\s+/g, " ")}`); } throw new Error("문서번호 못 찾음"); }
+    else { const d0 = extract(plain(main)); if (Object.keys(d0).length) return d0; if (!globalThis.__dbg) { globalThis.__dbg = 1; const i = main.search(/viewDoc|viewer|dcmNo|iframe|location/); console.log(`[진단] ${rcept} 길이 ${main.length} · ${main.slice(Math.max(0, i - 80), i + 300).replace(/\s+/g, " ")}`); } throw new Error("문서번호 못 찾음"); }
   }
   return extract(plain(await text(url)));
 }
@@ -54,10 +54,10 @@ async function run() {
     for (const x of cur.items || []) {
       if (done >= MAX) break;
       if (x.kind !== "dart" || !x.rcept || !WANT.test(x.report || x.title || "")) continue;
-      if (x.det && (!x.det.err || (x.det.tries || 0) >= 2)) continue;
+      if (x.det && x.det.v === V && (!x.det.err || (x.det.tries || 0) >= 2)) continue;
       done++;
-      try { const det = await detail(x.rcept); x.det = Object.keys(det).length ? det : { err: "숫자 없음", tries: (x.det?.tries || 0) + 1 }; Object.keys(det).length && ok++; console.log(`${x.corp} ${x.report}: ${JSON.stringify(x.det)}`); }
-      catch (e) { x.det = { err: String(e.message).slice(0, 60), tries: (x.det?.tries || 0) + 1 }; console.log(`${x.corp} 실패: ${x.det.err}`); }
+      try { const det = await detail(x.rcept); const tr = x.det?.v === V ? (x.det?.tries || 0) : 0; x.det = Object.keys(det).length ? { ...det, v: V } : { err: "숫자 없음", tries: tr + 1, v: V }; Object.keys(det).length && ok++; console.log(`${x.corp} ${x.report}: ${JSON.stringify(x.det)}`); }
+      catch (e) { x.det = { err: String(e.message).slice(0, 60), tries: (x.det?.v === V ? (x.det?.tries || 0) : 0) + 1, v: V }; console.log(`${x.corp} 실패: ${x.det.err}`); }
       changed = true;
       await new Promise((r) => setTimeout(r, 400));
     }
