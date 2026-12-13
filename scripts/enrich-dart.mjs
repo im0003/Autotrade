@@ -1,4 +1,4 @@
-// 공시 본문에서 숫자 뽑기 — archive-news.mjs 다음에 실행. 보관함(오늘·어제)의 공급계약·수주·자사주 공시에 det를 붙인다.
+// 공시 본문에서 숫자 뽑기 — archive-news.mjs 다음에 실행. 보관함(최근 4일)의 공급계약·수주·자사주 공시에 det를 붙인다.
 //  det = { amt: 계약(취득)금액 원, pct: 최근 매출액 대비 %, cp: 계약상대, from, to: 계약기간, err? }
 //  - DART 공개 뷰어(dart.fss.or.kr)에서 본문 HTML을 읽음(키 불필요). 실행마다 최대 MAX건, 실패는 2번까지만 다시 시도.
 //  - 기사 본문은 저장하지 않음(공개 저장소). 공시에서 뽑은 숫자만 남김.
@@ -42,7 +42,7 @@ async function detail(rcept) {
 }
 async function run() {
   let done = 0, ok = 0;
-  for (const d of [kst(Date.now()), kst(Date.now() - 864e5)]) {
+  for (const d of [0, 1, 2, 3].map((k) => kst(Date.now() - k * 864e5))) {   // 주말 낀 월요일에도 금요일 공시까지
     const f = path.join(dir, d + ".json");
     let cur; try { cur = JSON.parse(fs.readFileSync(f, "utf8")); } catch { continue; }
     let changed = false;
