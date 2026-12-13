@@ -37,7 +37,12 @@ async function detail(rcept) {
   const m = /viewDoc\(\s*'(\d+)'\s*,\s*'(\d+)'\s*,\s*'?([^',)]*)'?\s*,\s*'?([^',)]*)'?\s*,\s*'?([^',)]*)'?\s*,\s*'([^']*)'/.exec(main);
   let url;
   if (m) url = `https://dart.fss.or.kr/report/viewer.do?rcpNo=${m[1]}&dcmNo=${m[2]}&eleId=${m[3] || 0}&offset=${m[4] || 0}&length=${m[5] || 0}&dtd=${m[6]}`;
-  else { const dc = /dcmNo['"]?\]?\s*=\s*["'](\d+)/.exec(main)?.[1]; if (!dc) throw new Error("문서번호 못 찾음"); url = `https://dart.fss.or.kr/report/viewer.do?rcpNo=${rcept}&dcmNo=${dc}&eleId=0&offset=0&length=0&dtd=dart3.xsd`; }
+  else {
+    const v = /(\/report\/viewer\.do\?[^"'\s<>]+)/.exec(main)?.[1], dc = /dcmNo['"]?\]?\s*[:=]\s*["']?(\d+)/.exec(main)?.[1];
+    if (v) url = "https://dart.fss.or.kr" + v.replace(/&amp;/g, "&");
+    else if (dc) url = `https://dart.fss.or.kr/report/viewer.do?rcpNo=${rcept}&dcmNo=${dc}&eleId=0&offset=0&length=0&dtd=dart3.xsd`;
+    else { if (!globalThis.__dbg) { globalThis.__dbg = 1; const i = main.search(/viewDoc|viewer|dcmNo|iframe|location/); console.log(`[진단] ${rcept} 길이 ${main.length} · ${main.slice(Math.max(0, i - 80), i + 300).replace(/\s+/g, " ")}`); } throw new Error("문서번호 못 찾음"); }
+  }
   return extract(plain(await text(url)));
 }
 async function run() {
