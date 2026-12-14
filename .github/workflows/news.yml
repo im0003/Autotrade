@@ -31,6 +31,8 @@ jobs:
       - name: 보관(36시간 삭제와 별개로 하루 단위 파일에 계속 쌓기 + 처음 본 시각 기록)
         run: node scripts/archive-news.mjs news.json archive
       - name: 공시 본문 숫자(공급계약·자사주 등 — 금액·매출 대비 %·상대·기간만, 실패해도 계속)
+        env:
+          DART_API_KEY: ${{ secrets.DART_API_KEY }}
         run: node scripts/enrich-dart.mjs archive || true
       - name: save
         run: |

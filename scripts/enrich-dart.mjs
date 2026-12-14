@@ -5,7 +5,8 @@
 //  - 사용: node scripts/enrich-dart.mjs [archive 폴더]
 import fs from "node:fs";
 import path from "node:path";
-const dir = process.argv[2] || "archive", MAX = 15, V = 2;   // V: 뽑기 방식 판 — 바뀌면 전에 실패한 것도 다시 시도
+import zlib from "node:zlib";
+const dir = process.argv[2] || "archive", MAX = 15, V = 3;   // V: 뽑기 방식 판 — 바뀌면 전에 실패한 것도 다시 시도
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36";
 const WANT = /단일판매.?공급계약|공급계약체결|수주|자기주식.?취득|신규시설투자|유형자산.?취득/;
 const kst = (ms) => new Date(ms + 9 * 36e5).toISOString().slice(0, 10).replace(/-/g, "");
@@ -17,7 +18,7 @@ async function text(url) {
   const cs = /charset=["']?([\w-]+)/i.exec(r.headers.get("content-type") || "")?.[1] || /charset=["']?([\w-]+)/i.exec(head)?.[1] || "utf-8";
   try { return new TextDecoder(cs).decode(buf); } catch { return new TextDecoder("utf-8").decode(buf); }
 }
-const plain = (h) => h.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;|&#160;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ");
+export const plain = (h) => h.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;|&#160;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ");
 export function extract(t) {
   const d = {};
   const amt = /(계약금액|취득예정금액|투자금액|확정계약금액)[^\d]{0,40}([\d,]{5,})/.exec(t);
@@ -32,7 +33,34 @@ export function extract(t) {
   what && (d.what = what[2].trim().slice(0, 50));
   return d;
 }
+// OpenDART 공시서류원본(document.xml, zip) — 공식 API, 키 사용. zip 안 XML을 모두 풀어 글자만 이어 붙임
+export function unzipTexts(buf) {
+  const out = [], b = Buffer.from(buf);
+  let eocd = -1;
+  for (let i = b.length - 22; i >= Math.max(0, b.length - 70000); i--) if (b.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error("zip 아님: " + b.slice(0, 120).toString("utf8").replace(/\s+/g, " "));
+  let p = b.readUInt32LE(eocd + 16);
+  const n = b.readUInt16LE(eocd + 10);
+  for (let k = 0; k < n; k++) {
+    if (b.readUInt32LE(p) !== 0x02014b50) break;
+    const meth = b.readUInt16LE(p + 10), csz = b.readUInt32LE(p + 20), fnl = b.readUInt16LE(p + 28), exl = b.readUInt16LE(p + 30), cml = b.readUInt16LE(p + 32), lho = b.readUInt32LE(p + 42);
+    const lfn = b.readUInt16LE(lho + 26), lex = b.readUInt16LE(lho + 28), data = b.slice(lho + 30 + lfn + lex, lho + 30 + lfn + lex + csz);
+    const raw = meth === 8 ? zlib.inflateRawSync(data) : data, head = raw.slice(0, 300).toString("latin1"), cs = /encoding=["']([\w-]+)/i.exec(head)?.[1] || "utf-8";
+    try { out.push(new TextDecoder(cs).decode(raw)); } catch { out.push(raw.toString("utf8")); }
+    p += 46 + fnl + exl + cml;
+  }
+  return out;
+}
+async function detailApi(rcept) {
+  const key = process.env.DART_API_KEY;
+  if (!key) throw new Error("DART_API_KEY 없음");
+  const r = await fetch(`https://opendart.fss.or.kr/api/document.xml?crtfc_key=${key}&rcept_no=${rcept}`, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(30000) });
+  if (!r.ok) throw new Error(`API HTTP ${r.status}`);
+  const texts = unzipTexts(await r.arrayBuffer());
+  return extract(plain(texts.join(" ")));
+}
 async function detail(rcept) {
+  try { const d = await detailApi(rcept); if (Object.keys(d).length) return d; } catch (e) { if (!globalThis.__apiErr) { globalThis.__apiErr = 1; console.log("[API] " + String(e.message).slice(0, 160)); } }
   const main = await text(`https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${rcept}`);
   const m = /viewDoc\(\s*'(\d+)'\s*,\s*'(\d+)'\s*,\s*'?([^',)]*)'?\s*,\s*'?([^',)]*)'?\s*,\s*'?([^',)]*)'?\s*,\s*'([^']*)'/.exec(main);
   let url;
