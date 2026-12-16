@@ -57,8 +57,11 @@ async function daily(code) {
   const x = await j(`https://m.stock.naver.com/api/stock/${code}/price?pageSize=40&page=1`);
   const arr = Array.isArray(x) ? x : x?.priceInfos || x?.result || [];
   return arr.map((r) => ({ dt: String(pick(r, ["localTradedAt", "localDate", "bizdate"]) || "").replace(/\D/g, "").slice(0, 8), o: num(r.openPrice), h: num(r.highPrice), l: num(r.lowPrice), c: num(r.closePrice), v: num(pick(r, ["accumulatedTradingVolume", "volume"])) }))
-    .filter((r) => /^\d{8}$/.test(r.dt) && r.c > 0).sort((a, b) => a.dt < b.dt ? -1 : 1);
+    .filter((r) => /^\d{8}$/.test(r.dt) && r.c > 0 && !(OPEN_DAY && r.dt >= OPEN_DAY)).sort((a, b) => a.dt < b.dt ? -1 : 1);
 }
+// 2026-12-16: 06:35 예약이 GitHub 지연으로 11:58에 돌아 장중 미완성 일봉(오늘)이 기준일이 됨 → 앱 오버나잇 '쉼' 시험이 "기준일이 오늘"로 건너뜀.
+// 장중(평일 KST 08:00~15:40)에 돌면 오늘 막대를 빼고 직전 거래일까지만 계산.
+var OPEN_DAY = (() => { const k = new Date(Date.now() + 9 * 36e5), wd = k.getUTCDay(), m = k.getUTCHours() * 60 + k.getUTCMinutes(); return wd >= 1 && wd <= 5 && m >= 480 && m < 940 ? k.toISOString().slice(0, 10).replace(/-/g, "") : ""; })();
 
 // 앱 PAT 블록(Z355)과 같은 규칙
 const PatCfg = { minChg: 3, avgN: 20, big3: 3, big2: 2, restRange: 0.6 };

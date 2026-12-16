@@ -41,6 +41,8 @@ export const US_THEMES = [
   { id: "apple", name: "애플·스마트폰 부품", kr: ["스마트폰_애플 관련주","휴대폰_카메라","휴대폰_RF부품"], syms: ["AAPL","QCOM","SWKS"] },
   { id: "auto", name: "자동차", kr: ["자동차_전장화 수혜","자동차_차량경량화 수혜","타이어"], syms: ["GM","F","TM"] },
   { id: "payment", name: "결제·핀테크", kr: ["전자결제","전자결제_B2B"], syms: ["PYPL","XYZ","AFRM","V"] },
+  // 2026-12-16 자율주행 동반 급등(스마트레이더시스템·스트라드비젼·넥스트칩 등)을 미국 쪽과 연결
+  { id: "autodrive", name: "자율주행·전장", kr: ["자동차_전장화 수혜","자동차_블랙박스관련주","소프트웨어_자동차용"], syms: ["TSLA","MBLY","PONY","WRD"] },
   { id: "logistics", name: "물류·택배", kr: ["운송_육상운송"], syms: ["UPS","FDX","ODFL","XPO","JBHT"] },
   { id: "cmach", name: "건설기계", kr: ["기계_건설기계"], syms: ["CAT","DE"] },
   // 세부분류별 미국 종목(분류표 shared/themes.json 과 같아야 한다 — test/themes.test.js 가 확인)
