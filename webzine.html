@@ -167,18 +167,19 @@ const WZ = (() => {
   function cluster(items) {
     const cs = [];
     for (const it of items) {
-      const tk = toks(it.title), bg = bigr(it.title);
+      const tk = toks(it.title), bg = bigr(it.title), ko = /[가-힣]/.test(it.title);
       let best = null, bj = 0;
       for (const c of cs) {
         if (c.kind !== it.kind || c.kind === "dart") continue;
         let inter = 0;
         for (const w of tk) c.tk.has(w) && inter++;
-        const j = Math.max(inter / Math.max(1, Math.min(tk.size, c.tk.size)), dice(bg, c.bg) * 1.6);
+        // 글자 2개 묶음 비교는 한글 제목끼리만(영어는 글자 조합이 흔해서 상관없는 기사가 한 묶음이 됨) — 영어는 단어 2개 이상 겹칠 때만
+        const j = Math.max(inter >= 2 || ko ? inter / Math.max(1, Math.min(tk.size, c.tk.size)) : 0, ko && c.ko ? dice(bg, c.bg) * 1.6 : 0);
         const share = it.cls.stocks.some((s) => c.codes.has(s.code));
         if ((j >= 0.6 || (share && inter >= 2)) && j > bj) bj = j, best = c;
       }
       if (best) { best.items.push(it); best.srcs.add(it.src); it.cls.stocks.forEach((s) => best.codes.add(s.code)); }
-      else cs.push({ kind: it.kind, tk, bg, items: [it], srcs: new Set([it.src]), codes: new Set(it.cls.stocks.map((s) => s.code)) });
+      else cs.push({ kind: it.kind, tk, bg, ko, items: [it], srcs: new Set([it.src]), codes: new Set(it.cls.stocks.map((s) => s.code)) });
     }
     return cs;
   }
@@ -205,11 +206,22 @@ const WZ = (() => {
   // 호재·악재(제목 말 기준, 대략) — 매파/비둘기 발언은 따로
   const GOOD = /급등|상승|강세|반등|최고|호조|호실적|수주|공급계약|흑자|상향|승인|허가|기술이전|기술수출|무상증자|자사주|순매수|돌파|신고가|사상 ?최대|증가|개선|비둘기|인하 기대|surge|soar|jump|rally|rises?\b|gains?\b|beats?\b|record high|upgrade|raises? (?:outlook|guidance|forecast)|approv|wins?\b|dovish|rate cut hopes/i;
   const BAD = /급락|하락|약세|폭락|최저|부진|적자|하향|유상증자|전환사채|신주인수권|관세|제재|소송|횡령|배임|거래정지|관리종목|리콜|순매도|감소|악화|우려|쇼크|긴축|서두르지 않|신중론|매파|plunge|tumble|falls?\b|drops?\b|slump|sinks?\b|slides?\b|miss(?:es)?\b|downgrade|cuts? (?:guidance|forecast|outlook)|tariff|\bban\b|probe|lawsuit|recall|layoff|hawkish|no hurry|higher for longer|sticky/i;
+  // 유가는 한국(원유 수입국) 기준으로 뒤집어 봄: 유가 오름 = 악재, 유가 내림 = 호재. 유가 문구는 떼고 나머지 말로 따로 판정
+  const OIL = /저유가|고유가|(?:국제)?유가[^…·]{0,20}?(급등|폭등|상승|반등|강세|오름|오르|치솟|뛰|급락|폭락|하락|약세|내림|내리|떨어)|원유[^…·,]{0,6}?(급등|상승|급락|하락)|(?:\boil|crude|brent|\bwti)\b[^,.;:]{0,25}?(gains?|rises?|rising|jumps?|surges?|soars?|climbs?|spikes?|rall(?:y|ies)|higher|advances?|falls?|falling|drops?|slides?|sinks?|tumbles?|plunges?|slumps?|lower|declines?)|(high|higher|rising|surging|low|lower|falling) (?:oil|crude)(?: prices?)?/gi;
+  const OIL_DOWNW = /^(?:급락|폭락|하락|약세|내림|내리|떨어|falls?|falling|drops?|slides?|sinks?|tumbles?|plunges?|slumps?|lower|declines?|low)$/i;
+  // 전쟁·공격·봉쇄 같은 지정학 위험은 악재
+  const WAR = /공격|피격|공습|전쟁|교전|봉쇄|미사일|나포|\battacks?\b|\bwar\b|airstrikes?|missiles?|blockade|seiz(?:e|es|ed|ure)|invasion/i;
+  function oilTone(t) {
+    let v = 0;
+    // 유가 바로 뒤에 오는 가장 가까운 방향 말 하나로 판정(예: "유가 하락에 항공주 강세" → 유가 하락 = 호재)
+    const rest = String(t).replace(OIL, (m, a, b, c, d) => { const w = a || b || c || d || ""; v += m === "저유가" || OIL_DOWNW.test(w) ? 1 : -1; return " "; });
+    return { v, rest };
+  }
   function tone(c) {
     const h = c.head;
     if (h.kind === "dart") return h.cls.tone === "risk" ? "bad" : h.cls.tone === "good" ? "good" : "neu";
     let g = 0, b = 0;
-    for (const x of c.items) { GOOD.test(x.title) && g++; BAD.test(x.title) && b++; }
+    for (const x of c.items) { const o = oilTone(x.title), t = o.rest; (GOOD.test(t) || o.v > 0) && g++; (BAD.test(t) || o.v < 0 || WAR.test(x.title)) && b++; }
     return g > b ? "good" : b > g ? "bad" : "neu";
   }
   const TOPICS = [["반도체", /반도체|칩|chip|semiconductor|HBM|메모리|엔비디아|nvidia|마이크론|micron|TSMC|브로드컴|broadcom|\bAMD\b|SOX/i, ["AI 반도체", "메모리·HBM", "반도체 전공정 장비", "반도체 후공정·테스트"]], ["금리·환율", /금리|국채|연준|FOMC|파월|환율|달러|엔화|위안|물가|인플레|CPI|PCE|\bFed\b|Powell|yield|Treasur|dollar|inflation|rate (?:cut|hike)/i, []], ["에너지", /유가|원유|OPEC|석유|천연가스|LNG|\boil\b|crude|natural gas/i, ["석유·가스 시추"]], ["전력·원전", /원전|전력|변압기|SMR|전선|그리드|power grid|nuclear|utility/i, ["전력·원전·SMR", "데이터센터 인프라"]], ["바이오", /바이오|제약|임상|FDA|신약|비만|biotech|pharma|drug/i, ["바이오·제약"]], ["2차전지", /2차전지|배터리|전기차|양극재|리튬|battery|\bEV\b|lithium|tesla|테슬라/i, ["2차전지·전기차"]], ["방산·우주", /방산|방위|우주|위성|미사일|defense|space|missile/i, ["방산·우주"]], ["AI·소프트웨어", /\bAI\b|인공지능|소프트웨어|클라우드|데이터센터|software|cloud|data center/i, ["AI 소프트웨어", "데이터센터 인프라"]], ["양자·보안", /양자|퀀텀|보안|해킹|quantum|cyber/i, ["양자컴퓨터", "사이버보안"]], ["관세·무역", /관세|무역|수출|수입|tariff|trade/i, []]];
@@ -218,7 +230,7 @@ const WZ = (() => {
     for (const [nm, re, th] of TOPICS) if (c.items.some((x) => re.test(x.title)) || c.themes.some((t) => th.includes(t))) out.push(nm);
     return out;
   }
-  return { classify, cluster, rank, buildIndex, norm, tone, topics, TOPICS: TOPICS.map((x) => x[0]) };
+  return { classify, cluster, rank, buildIndex, norm, tone, oilTone, topics, TOPICS: TOPICS.map((x) => x[0]) };
 })();
 // WZ-END
 const $ = (id) => document.getElementById(id);
