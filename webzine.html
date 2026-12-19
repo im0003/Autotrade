@@ -115,7 +115,7 @@ const WZ = (() => {
   const WRAP = /마감|시황|장 마감|개장|출발|코스피|코스닥|뉴욕증시|증시 ?(?:요약|브리핑)|stock market today|stocks? (?:close|end|finish|open)|dow|nasdaq|s&p 500/i;
   const HOT = /급등|급락|폭등|폭락|사상 ?최고|최고치|최저|쇼크|서프라이즈|어닝 ?서프|상한가|하한가|대규모|역대|soar|plunge|surge|tumble|record|crash|skyrocket|slump|beats|misses|biggest/i;
   const DART = [[/단일판매|공급계약/, 3, "계약", "good"], [/영업\(잠정\)실적|잠정실적|매출액또는손익구조|손익구조/, 3, "실적", ""], [/유상증자|전환사채|신주인수권부사채|교환사채/, 3, "자금조달", "risk"], [/무상증자/, 3, "무상증자", "good"], [/자기주식|자사주/, 2.5, "자사주", "good"], [/합병|분할|영업양수|영업양도|타법인주식/, 2.5, "M&A·분할", ""], [/최대주주변경|경영권/, 3, "최대주주", ""], [/기술이전|기술도입|임상|품목허가|신약/, 3, "바이오", "good"], [/투자판단관련주요경영사항/, 2.5, "주요경영", ""], [/거래정지|관리종목|상장폐지|불성실공시|횡령|배임|소송|감사의견/, 3, "위험", "risk"], [/주식등의대량보유상황보고서/, 0.8, "지분", ""]];
-  const norm = (s) => String(s || "").replace(/\[[^\]]{1,20}\]|\([^)]{1,20}\)|【[^】]*】|<[^>]*>/g, " ").replace(/[^\p{L}\p{N}%.+\- ]/gu, " ").replace(/\s+/g, " ").trim().toLowerCase();
+  const norm = (s) => String(s || "").replace(/\s[-–|]\s[^-–|]{1,30}$/, " ").replace(/\[[^\]]{1,20}\]|\([^)]{1,20}\)|【[^】]*】|<[^>]*>/g, " ").replace(/[^\p{L}\p{N}%.+\- ]/gu, " ").replace(/\s+/g, " ").trim().toLowerCase();
   const STOP = new Set("the a an and or of to in on for with as at by from is are be its it this that after over into amid says said will new more than up down vs us 등 및 위해 대한 관련 오늘 이번 지난 위한 따른 통해 대해 속 것 수 더".split(" "));
   const toks = (s) => new Set(norm(s).split(" ").filter((w) => w.length >= 2 && !STOP.has(w)));
   // 글자 2개씩 묶음(조사가 붙는 한국어 제목 비교용)
@@ -167,10 +167,12 @@ const WZ = (() => {
   function cluster(items) {
     const cs = [];
     for (const it of items) {
-      const tk = toks(it.title), bg = bigr(it.title), ko = /[가-힣]/.test(it.title);
+      const tk = toks(it.title), bg = bigr(it.title), ko = /[가-힣]/.test(it.title), dr = dirOf(it.title);
       let best = null, bj = 0;
       for (const c of cs) {
         if (c.kind !== it.kind || c.kind === "dart") continue;
+        // 방향이 반대인 제목(급락 vs 상승)은 같은 소식이 아님 — "OO 뉴욕 증시서 N% 급락/상승 마감" 같은 틀 기사 섞임 방지
+        if (dr * c.dr < 0) continue;
         let inter = 0;
         for (const w of tk) c.tk.has(w) && inter++;
         // 글자 2개 묶음 비교는 한글 제목끼리만(영어는 글자 조합이 흔해서 상관없는 기사가 한 묶음이 됨) — 영어는 단어 2개 이상 겹칠 때만
@@ -179,7 +181,7 @@ const WZ = (() => {
         if ((j >= 0.6 || (share && inter >= 2)) && j > bj) bj = j, best = c;
       }
       if (best) { best.items.push(it); best.srcs.add(it.src); it.cls.stocks.forEach((s) => best.codes.add(s.code)); }
-      else cs.push({ kind: it.kind, tk, bg, ko, items: [it], srcs: new Set([it.src]), codes: new Set(it.cls.stocks.map((s) => s.code)) });
+      else cs.push({ kind: it.kind, tk, bg, ko, dr, items: [it], srcs: new Set([it.src]), codes: new Set(it.cls.stocks.map((s) => s.code)) });
     }
     return cs;
   }
@@ -217,9 +219,17 @@ const WZ = (() => {
     const rest = String(t).replace(OIL, (m, a, b, c, d) => { const w = a || b || c || d || ""; v += m === "저유가" || OIL_DOWNW.test(w) ? 1 : -1; return " "; });
     return { v, rest };
   }
+  // 제목 하나의 방향: +1 호재 / −1 악재 / 0 섞임·없음
+  function dirOf(title) {
+    const o = oilTone(title), t = o.rest, g = GOOD.test(t) || o.v > 0, b = BAD.test(t) || o.v < 0 || WAR.test(title);
+    return g && !b ? 1 : b && !g ? -1 : 0;
+  }
   function tone(c) {
     const h = c.head;
     if (h.kind === "dart") return h.cls.tone === "risk" ? "bad" : h.cls.tone === "good" ? "good" : "neu";
+    // 대표 기사 제목의 방향이 분명하면 그걸 따름(묶음 다수결보다 우선)
+    const hd = dirOf(h.title);
+    if (hd) return hd > 0 ? "good" : "bad";
     let g = 0, b = 0;
     for (const x of c.items) { const o = oilTone(x.title), t = o.rest; (GOOD.test(t) || o.v > 0) && g++; (BAD.test(t) || o.v < 0 || WAR.test(x.title)) && b++; }
     return g > b ? "good" : b > g ? "bad" : "neu";
