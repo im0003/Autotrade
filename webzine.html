@@ -109,10 +109,13 @@ const TA = { v: 2, note: "테마 분류표 — 테마 > 세부분류 > 종목[�
 const WZ = (() => {
   const SRCW = { "연합뉴스 경제": 1.1, "연합뉴스 마켓": 1.1, "한국경제 증권": 1, "한국경제 경제": 1, "매일경제 증권": 1, "이데일리 증권": 0.95, "CNBC 시장": 1.1, "CNBC 기술": 1, "CNBC 주요": 1.1, "Yahoo Finance": 0.85, "MarketWatch": 1, "MarketWatch 실시간": 0.95, "Investing 증시": 0.9, "구글뉴스 뉴욕증시": 0.85, "구글뉴스 미국특징주": 0.85, "구글뉴스 US stocks": 0.8 };
   const NOISE = /\[포토\]|\[사진\]|포토뉴스|\[인사\]|인사\]|부고|운세|날씨|\[칼럼\]|칼럼|사설|기고|오피니언|기자수첩|\[광고\]|이벤트|경품|당첨|\[게시판\]|오늘의 ?(?:운세|날씨)|podcast|video:|watch:|opinion|how to |best .{0,30} to buy|motley fool|quiz|newsletter|sponsored/i;
-  const FOREIGN_KO = /미국|뉴욕|연준|파월|나스닥|다우|S&P|월가|중국|일본|엔화|유럽|ECB|트럼프|백악관|美|中|日|엔비디아|테슬라|애플|마이크론|TSMC/;
-  const MACRO = /연준|FOMC|파월|기준금리|금리|국채|CPI|PCE|물가|인플레|고용|실업|비농업|GDP|성장률|소매판매|ISM|PMI|달러|환율|유가|OPEC|관세|무역수지|수출|수입|경상수지|한은|한국은행|기재부|금융위|정부|정책|규제|세제|예산|추경|밸류업|공매도|부동산|가계부채|경기|Fed\b|Powell|rate (?:cut|hike)|rates?\b|yield|Treasur|inflation|CPI|PCE|jobs|payroll|unemployment|jobless|GDP|recession|tariff|trade war|oil|crude|OPEC|dollar|yen|yuan|ECB|BOJ|stimulus|White House|Trump|central bank|economy|economic/i;
+  const FOREIGN_KO = /미국|뉴욕|연준|파월|나스닥|다우(?!데이타|기술)|S&P|월가|중국|일본|엔화|유럽|ECB|트럼프|백악관|美|中|日|엔비디아|테슬라|애플|마이크론|TSMC/;
+  const MACRO = /연준|FOMC|파월|기준금리|금리|국채|CPI|PCE|물가|인플레|고용|실업|비농업|GDP|성장률|소매판매|ISM|PMI|달러|환율|유가|OPEC|관세|무역수지|수출|수입|경상수지|한은|한국은행|기재부|금융위|규제|세제|예산|추경|밸류업|공매도|부동산|가계부채|경기|Fed\b|Powell|rate (?:cut|hike)|rates?\b|yield|Treasur|inflation|CPI|PCE|jobs|payroll|unemployment|jobless|GDP|recession|tariff|trade war|oil|crude|OPEC|dollar|yen|yuan|ECB|BOJ|stimulus|central bank|economy|economic/i;
   const CO = /실적|영업이익|순이익|매출|어닝|수주|공급계약|계약 체결|특징주|상한가|하한가|급등|급락|신고가|목표가|증자|자사주|합병|인수|M&A|FDA|임상|기술수출|기술이전|승인|출시|양산|투자 유치|IPO|상장|earnings|revenue|guidance|profit|beats?|miss(?:es)?|upgrade|downgrade|price target|acquir|merger|deal|buyback|shares? (?:jump|rise|fall|drop|soar|surge|sink|plunge|slide|rally)|stock (?:jumps|falls|soars|plunges|surges|sinks)|IPO|FDA|approval/i;
   const WRAP = /마감|시황|장 마감|개장|출발|코스피|코스닥|뉴욕증시|증시 ?(?:요약|브리핑)|stock market today|stocks? (?:close|end|finish|open)|dow|nasdaq|s&p 500/i;
+  // 트럼프·백악관·정부·정책은 경제 말이 같이 있을 때만 경제·정책 기사(호수 이름 소송 같은 정치·사회 기사는 제외)
+  const POL = /트럼프|백악관|정부|정책|Trump|White House|administration|Congress|Senate/i, ECON = /경제|증시|금융|조원|억 ?달러|Commerce|Lutnick|Bessent|Nvidia|\bcars?\b|\bauto|주가|기업|산업|무역|세금|감세|투자|보조금|반도체|자동차|배터리|조선|방산|원전|에너지|market|stocks?\b|econom|\btax|trade|business|invest|budget|bank|chips?\b|semiconductor|subsid|industr|compan|earnings|spending|debt|deficit|shutdown/i;
+  const SECTOR = /[가-힣]주(?:[\s…·,]|$)|株|테마|지수|업종|섹터|관련주|수혜주|나스닥|3대 ?지수|S&P|다우(?!데이타|기술)|증시|\bstocks\b|\bsector\b|\bindustry\b|nasdaq|s&p|\bdow\b/i, BIGCO = /키옥시아|kioxia|웨스턴디지털|샌디스크|노보|novo|일라이|lilly|우라늄|uranium|초전도|앤트로픽|앤스로픽|anthropic|오픈ai|openai|애플|apple|아마존|amazon|알파벳|구글|google|alphabet|마이크로소프트|microsoft|메타|\bmeta\b|퀄컴|qualcomm|인텔|intel|삼성|samsung|hynix|하이닉스|현대|hyundai|\blg\b|korea|한국/i;
   const HOT = /급등|급락|폭등|폭락|사상 ?최고|최고치|최저|쇼크|서프라이즈|어닝 ?서프|상한가|하한가|대규모|역대|soar|plunge|surge|tumble|record|crash|skyrocket|slump|beats|misses|biggest/i;
   const DART = [[/단일판매|공급계약/, 3, "계약", "good"], [/영업\(잠정\)실적|잠정실적|매출액또는손익구조|손익구조/, 3, "실적", ""], [/유상증자|전환사채|신주인수권부사채|교환사채/, 3, "자금조달", "risk"], [/무상증자/, 3, "무상증자", "good"], [/자기주식|자사주/, 2.5, "자사주", "good"], [/합병|분할|영업양수|영업양도|타법인주식/, 2.5, "M&A·분할", ""], [/최대주주변경|경영권/, 3, "최대주주", ""], [/기술이전|기술도입|임상|품목허가|신약/, 3, "바이오", "good"], [/투자판단관련주요경영사항/, 2.5, "주요경영", ""], [/거래정지|관리종목|상장폐지|불성실공시|횡령|배임|소송|감사의견/, 3, "위험", "risk"], [/주식등의대량보유상황보고서/, 0.8, "지분", ""]];
   const norm = (s) => String(s || "").replace(/\s[-–|]\s[^-–|]{1,30}$/, " ").replace(/\[[^\]]{1,20}\]|\([^)]{1,20}\)|【[^】]*】|<[^>]*>/g, " ").replace(/[^\p{L}\p{N}%.+\- ]/gu, " ").replace(/\s+/g, " ").trim().toLowerCase();
@@ -153,14 +156,21 @@ const WZ = (() => {
       return { cat: "dart", region: "k", base: hit[1] * (fix ? 0.6 : 1) + (st ? 1.5 : 0), label: hit[2] + (fix ? "·정정" : ""), tone: hit[3], stocks: st ? [st] : [], themes: st ? [st.theme] : [] };
     }
     if (NOISE.test(t)) return null;
-    const region = it.lang === "en" || FOREIGN_KO.test(t) ? "g" : "k", isWrap = WRAP.test(t), isMac = MACRO.test(t), isCo = CO.test(t);
+    const region = it.lang === "en" || FOREIGN_KO.test(t) ? "g" : "k", isWrap = WRAP.test(t), isMac = MACRO.test(t) || POL.test(t) && ECON.test(t), isCo = CO.test(t);
     const stocks = [], themes = new Set();
     if (IX?.nameRe) for (const m of t.matchAll(IX.nameRe)) { const s = IX.stocks.get(m[0]); s && !stocks.some((x) => x.code === s.code) && (stocks.push(s), themes.add(s.theme)); }
-    if (IX?.sym) for (const [, o] of IX.sym) if (o.re.test(t)) for (const nm of o.top.length ? o.top : o.sub) themes.add(nm);
+    let usHit = false;
+    if (IX?.sym) for (const [, o] of IX.sym) if (o.re.test(t)) { usHit = true; for (const nm of o.top.length ? o.top : o.sub) themes.add(nm); }
     let cat = isCo ? "co" : isMac ? "macro" : isWrap ? "wrap" : "etc";
     // 지수·장 전체 흐름 기사는 '급등' 같은 말이 있어도 시황으로(특정 종목·실적·수주 언급이 없을 때)
     if (isWrap && !stocks.length && !themes.size && !/실적|수주|계약|증자|임상|FDA|earnings|guidance|revenue/i.test(t)) cat = isMac && !/코스피|코스닥|뉴욕증시|dow|nasdaq|s&p/i.test(t) ? "macro" : "wrap";
     stocks.length && cat === "etc" && (cat = "co");
+    // 해외 개별 기업 기사인데 국내 종목도, 분류표에 연결된 미국 대표 종목도 없으면 뺌(예: GM 미사일 부품 공급 — 국내 영향 불분명)
+    // 남기는 것: 업종·테마 전체 기사(OO주·株·테마·sector), 지수 기사, 국내 테마와 이어지는 빅테크·AI 기업
+    //  한글 제목은 '美특징주·미국/일본/중국 특징주·뉴욕 증시서' 같은 해외 개별 종목 기사만 대상. 연결 미국 종목은 주어(첫 쉼표·… 앞)에 있을 때만 인정
+    const subj = t.replace(/^\s*(?:\[[^\]]{1,20}\]\s*)+/, "").split(/[,…·]|\.{3}/)[0], usSubj = IX?.sym ? [...IX.sym.values()].some((o) => o.re.test(subj)) : false;
+    const frOne = it.lang === "en" || /(?:美|미국|일본|日|중국|中)\s?(?:증시\s?)?특징주|뉴욕 ?증시서/.test(t);
+    if (region === "g" && cat === "co" && frOne && !stocks.length && !usSubj && !SECTOR.test(t) && !BIGCO.test(t)) return null;
     const base = { macro: 3, co: 2.2, wrap: 1.2, etc: 0.4 }[cat] + (HOT.test(t) ? 1.5 : 0) + (stocks.length ? 1.6 : 0) + (themes.size && !stocks.length ? 0.8 : 0);
     return { cat, region, base, label: "", tone: "", stocks, themes: [...themes] };
   }
@@ -206,23 +216,37 @@ const WZ = (() => {
     return cs;
   }
   // 호재·악재(제목 말 기준, 대략) — 매파/비둘기 발언은 따로
-  const GOOD = /급등|상승|강세|반등|최고|호조|호실적|수주|공급계약|흑자|상향|승인|허가|기술이전|기술수출|무상증자|자사주|순매수|돌파|신고가|사상 ?최대|증가|개선|비둘기|인하 기대|surge|soar|jump|rally|rises?\b|gains?\b|beats?\b|record high|upgrade|raises? (?:outlook|guidance|forecast)|approv|wins?\b|dovish|rate cut hopes/i;
-  const BAD = /급락|하락|약세|폭락|최저|부진|적자|하향|유상증자|전환사채|신주인수권|관세|제재|소송|횡령|배임|거래정지|관리종목|리콜|순매도|감소|악화|우려|쇼크|긴축|서두르지 않|신중론|매파|plunge|tumble|falls?\b|drops?\b|slump|sinks?\b|slides?\b|miss(?:es)?\b|downgrade|cuts? (?:guidance|forecast|outlook)|tariff|\bban\b|probe|lawsuit|recall|layoff|hawkish|no hurry|higher for longer|sticky/i;
+  const UPA = /\d%?\s*↑|▲/, DNA = /\d%?\s*↓|▼/;
+  const GOOD = /급등|폭등|상한가|불기둥|상승|랠리|강세|반등|최고|호조|호실적|수주|공급계약|흑자|상향|승인|허가|기술이전|기술수출|무상증자|자사주|순매수|돌파|신고가|사상 ?최대|증가|개선|비둘기|인하 기대|surge|soar|jump|rally|rises?\b|gains?\b|beats?\b|record high|upgrade|raises? (?:outlook|guidance|forecast)|approv|wins?\b|dovish|rate cut hopes/i;
+  const BAD = /하한가|결렬|급락|하락|약세|폭락|최저|부진|적자|하향|유상증자|전환사채|신주인수권|관세|제재|소송|횡령|배임|거래정지|관리종목|리콜|순매도|감소|악화|우려|쇼크|긴축|서두르지 않|신중론|매파|plunge|tumble|falls?\b|drops?\b|slump|sinks?\b|slides?\b|miss(?:es)?\b|downgrade|cuts? (?:guidance|forecast|outlook)|tariff|\bban\b|probe|lawsuit|recall|layoff|hawkish|no hurry|higher for longer|sticky/i;
   // 유가는 한국(원유 수입국) 기준으로 뒤집어 봄: 유가 오름 = 악재, 유가 내림 = 호재. 유가 문구는 떼고 나머지 말로 따로 판정
   const OIL = /저유가|고유가|(?:국제)?유가[^…·]{0,20}?(급등|폭등|상승|반등|강세|오름|오르|치솟|뛰|급락|폭락|하락|약세|내림|내리|떨어)|원유[^…·,]{0,6}?(급등|상승|급락|하락)|(?:\boil|crude|brent|\bwti)\b[^,.;:]{0,25}?(gains?|rises?|rising|jumps?|surges?|soars?|climbs?|spikes?|rall(?:y|ies)|higher|advances?|falls?|falling|drops?|slides?|sinks?|tumbles?|plunges?|slumps?|lower|declines?)|(high|higher|rising|surging|low|lower|falling) (?:oil|crude)(?: prices?)?/gi;
   const OIL_DOWNW = /^(?:급락|폭락|하락|약세|내림|내리|떨어|falls?|falling|drops?|slides?|sinks?|tumbles?|plunges?|slumps?|lower|declines?|low)$/i;
   // 전쟁·공격·봉쇄 같은 지정학 위험은 악재
-  const WAR = /공격|피격|공습|전쟁|교전|봉쇄|미사일|나포|\battacks?\b|\bwar\b|airstrikes?|missiles?|blockade|seiz(?:e|es|ed|ure)|invasion/i;
+  const WAR = /공격|피격|공습|전쟁|교전|봉쇄|미사일 ?(?:발사|공격|도발)|나포|\battacks?\b|\bwar\b|airstrikes?|missile (?:strikes?|attacks?|launch)|blockade|seiz(?:e|es|ed|ure)|invasion/i;
+  // 관세 완화·환급·무효는 우리 수출기업에 호재(관세 말이 있다고 다 악재가 아님)
+  const TARIFF_OK = /(?:비관세 ?장벽|관세|무역|통상)[^…·]{0,15}?(?:합의|타결|협의|협상 진전|해소|이행 논의)|(?:trade|tariff)s?\b[^,.;:]{0,20}?(?:deal|agreement|truce)|관세[^…·]{0,15}?(?:환급|인하|철폐|면제|유예|완화|폐지|무효|위법 판결|연기|감면)|(?:환급|인하|철폐|면제|유예|완화|폐지|감면)[^…·]{0,6}?관세|tariffs?\b[^,.;:]{0,25}?(?:refunds?|cuts?|relief|exempt\w*|pause\w*|delay\w*|struck down|ruled illegal|rollback|lowered|reduc\w*)|(?:refund\w*|exempt\w*|pause\w*|delay\w*|cuts?|lowers?|reduc\w*|relief)[^,.;:]{0,15}?tariffs?/gi;
   function oilTone(t) {
     let v = 0;
+    t = String(t).replace(TARIFF_OK, () => (v++, " "));
     // 유가 바로 뒤에 오는 가장 가까운 방향 말 하나로 판정(예: "유가 하락에 항공주 강세" → 유가 하락 = 호재)
     const rest = String(t).replace(OIL, (m, a, b, c, d) => { const w = a || b || c || d || ""; v += m === "저유가" || OIL_DOWNW.test(w) ? 1 : -1; return " "; });
     return { v, rest };
   }
   // 제목 하나의 방향: +1 호재 / −1 악재 / 0 섞임·없음
+  // "A에도/A 딛고 B" · "B despite A" → 주된 내용은 B. 양보절(A)은 떼고 판정(예: 마이크론 급락에도 뉴욕증시 랠리 → 호재)
+  const CONCESS = /(^|[…·,|])[^…·,|]*?(?:에도(?: 불구하고)?|딛고|뚫고|이겨내고)\s/g, DESPITE = /\b(?:despite|even as|shrugs? off|shrugged off)\b[^,.;:]*/gi;
+  function dir1(s) {
+    const o = oilTone(s), t = o.rest, g = GOOD.test(t) || UPA.test(t) || o.v > 0, b = BAD.test(t) || DNA.test(t) || o.v < 0 || WAR.test(s);
+    return g && !b ? 1 : b && !g ? -1 : g && b ? 2 : 0;
+  }
   function dirOf(title) {
-    const o = oilTone(title), t = o.rest, g = GOOD.test(t) || o.v > 0, b = BAD.test(t) || o.v < 0 || WAR.test(title);
-    return g && !b ? 1 : b && !g ? -1 : 0;
+    const main = String(title).replace(/\s[-–|]\s[^-–|]{1,30}$/, " ").replace(CONCESS, "$1 ").replace(DESPITE, " ");
+    const d = dir1(main);
+    if (d !== 2) return d;
+    // 오름·내림이 섞인 제목은 앞부분(…·, 앞)이 주된 내용 — 예: "뉴욕증시 3거래일째 상승…마이크론 급락에 반도체주 약세" → 호재
+    for (const seg of main.split(/…|\.{2,}|⋯|·{2,}|,\s|;/)) { const x = dir1(seg); if (x === 1 || x === -1) return x; }
+    return 0;
   }
   function tone(c) {
     const h = c.head;
@@ -231,7 +255,7 @@ const WZ = (() => {
     const hd = dirOf(h.title);
     if (hd) return hd > 0 ? "good" : "bad";
     let g = 0, b = 0;
-    for (const x of c.items) { const o = oilTone(x.title), t = o.rest; (GOOD.test(t) || o.v > 0) && g++; (BAD.test(t) || o.v < 0 || WAR.test(x.title)) && b++; }
+    for (const x of c.items) { const d = dirOf(x.title); d > 0 && g++; d < 0 && b++; }
     return g > b ? "good" : b > g ? "bad" : "neu";
   }
   const TOPICS = [["반도체", /반도체|칩|chip|semiconductor|HBM|메모리|엔비디아|nvidia|마이크론|micron|TSMC|브로드컴|broadcom|\bAMD\b|SOX/i, ["AI 반도체", "메모리·HBM", "반도체 전공정 장비", "반도체 후공정·테스트"]], ["금리·환율", /금리|국채|연준|FOMC|파월|환율|달러|엔화|위안|물가|인플레|CPI|PCE|\bFed\b|Powell|yield|Treasur|dollar|inflation|rate (?:cut|hike)/i, []], ["에너지", /유가|원유|OPEC|석유|천연가스|LNG|\boil\b|crude|natural gas/i, ["석유·가스 시추"]], ["전력·원전", /원전|전력|변압기|SMR|전선|그리드|power grid|nuclear|utility/i, ["전력·원전·SMR", "데이터센터 인프라"]], ["바이오", /바이오|제약|임상|FDA|신약|비만|biotech|pharma|drug/i, ["바이오·제약"]], ["2차전지", /2차전지|배터리|전기차|양극재|리튬|battery|\bEV\b|lithium|tesla|테슬라/i, ["2차전지·전기차"]], ["방산·우주", /방산|방위|우주|위성|미사일|defense|space|missile/i, ["방산·우주"]], ["AI·소프트웨어", /\bAI\b|인공지능|소프트웨어|클라우드|데이터센터|software|cloud|data center/i, ["AI 소프트웨어", "데이터센터 인프라"]], ["양자·보안", /양자|퀀텀|보안|해킹|quantum|cyber/i, ["양자컴퓨터", "사이버보안"]], ["관세·무역", /관세|무역|수출|수입|tariff|trade/i, []]];
