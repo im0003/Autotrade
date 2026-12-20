@@ -73,7 +73,7 @@ export const US_SECTORS = [
   ["KRE", "지역은행", "industry", "bank"], ["KCE", "자본시장", "industry", "broker"], ["KIE", "보험", "industry", null], ["XRT", "소매", "industry", null], ["XHB", "주택건설", "industry", "build"], ["PAVE", "인프라", "industry", "build"],
   ["KWEB", "중국 인터넷", "industry", null], ["ESPO", "게임·e스포츠", "industry", "game"], ["MOO", "농업", "industry", null], ["ARKK", "혁신 성장(ARK)", "industry", null],
 ];
-export const US_INDEX = [["^GSPC", "S&P500"], ["^IXIC", "나스닥종합"], ["^DJI", "다우"], ["^SOX", "필라델피아반도체"], ["SPY", "S&P500 ETF(SPY)"], ["QQQ", "나스닥100 ETF(QQQ)"], ["SOXX", "반도체 ETF(SOXX)"], ["EWY", "한국 ETF(EWY)"]];
+export const US_INDEX = [["^GSPC", "S&P500"], ["^IXIC", "나스닥종합"], ["^DJI", "다우"], ["^SOX", "필라델피아반도체"], ["SPY", "S&P500 ETF(SPY)"], ["QQQ", "나스닥100 ETF(QQQ)"], ["SOXX", "반도체 ETF(SOXX)"], ["EWY", "한국 ETF(EWY)"], ["^VIX", "공포지수(VIX)"]];
 
 const UA = "Mozilla/5.0 (compatible; s26-us/1.0)";
 /** 국내 지수 일봉(장 상황 판단용 일봉 RSI 계산에 씀) — 야후 심볼, 이름 */
@@ -170,6 +170,9 @@ export async function getKr200(fetchImpl = fetch, nowMs = Date.now(), coin = "xy
 export async function collectUs({ fetchImpl = fetch, nowMs = Date.now(), themes = US_THEMES, index = US_INDEX, krIndex = KR_INDEX, sectors = US_SECTORS } = {}) {
   const syms = [...new Set([...themes.flatMap((t) => t.syms), ...index.map((x) => x[0])])], got = {}, fail = {};
   for (let i = 0; i < syms.length; i += 4) await Promise.all(syms.slice(i, i + 4).map(async (s) => { const r = await getBars(s, fetchImpl); if (r.bars.length) got[s] = { ...lastChange(r.bars), src: r.src }; else fail[s] = r.errs; }));
+  // 날짜가 늦게 갱신된 종목(마지막 봉이 가장 최근 미국 장 날짜보다 이른 것)은 그날 등락이 아니므로 뺀다 — 12/18 EWY·SPY·QQQ·SOXX가 12/17 값으로 들어간 문제
+  const sess0 = Object.values(got).map((g) => g.d).sort().at(-1) || "", stale = {};
+  for (const [s, g] of Object.entries(got)) if (sess0 && g.d < sess0) { stale[s] = g.d; delete got[s]; }
   const th = themes.map((t) => { const mem = t.syms.map((s) => (got[s] ? { sym: s, chg: got[s].chg } : null)).filter(Boolean).sort((a, b) => b.chg - a.chg); const avg = mem.length ? +(mem.reduce((a, x) => a + x.chg, 0) / mem.length).toFixed(2) : null; return { id: t.id, ...(t.sub ? { sub: true } : {}), name: t.name, kr: t.kr, n: mem.length, of: t.syms.length, avg, members: mem }; }).filter((t) => t.avg != null && t.n >= Math.min(2, t.of)).sort((a, b) => b.avg - a.avg);
   const dates = Object.values(got).map((g) => g.d).sort();
   const secOut = [], secFail = [];   // 업종·산업 ETF — 실패해도 나머지 수집에는 영향 없음
@@ -185,7 +188,7 @@ export async function collectUs({ fetchImpl = fetch, nowMs = Date.now(), themes 
   const night = await getKr200(fetchImpl, nowMs);
   const nightStocks = {};   // 삼성전자·SK하이닉스 해외 무기한선물(대용 지표). 못 받으면 빠진다
   for (const [k, coin] of [["삼성전자", "xyz:SMSN"], ["SK하이닉스", "xyz:SKHX"]]) { const v = await getKr200(fetchImpl, nowMs, coin); if (v) nightStocks[k] = { chg: v.chg, price: v.price }; }
-  return { at: nowMs, market, ...(night ? { night } : {}), ...(Object.keys(nightStocks).length ? { nightStocks } : {}), news, ...(Object.keys(newsFail).length ? { newsFail } : {}), movers, krIdx, ...(Object.keys(krFail).length ? { krFail } : {}), session: dates.at(-1) || "", indices: index.map(([s, n]) => (got[s] ? { sym: s, name: n, chg: got[s].chg } : null)).filter(Boolean), themes: th, failed: Object.keys(fail).length, failDetail: fail, ok: Object.keys(got).length, total: syms.length, sectors: secOut, ...(secFail.length ? { sectorsFail: secFail } : {}) };
+  return { at: nowMs, market, ...(night ? { night } : {}), ...(Object.keys(nightStocks).length ? { nightStocks } : {}), news, ...(Object.keys(newsFail).length ? { newsFail } : {}), movers, krIdx, ...(Object.keys(krFail).length ? { krFail } : {}), session: dates.at(-1) || "", indices: index.map(([s, n]) => (got[s] ? { sym: s, name: n, chg: got[s].chg } : null)).filter(Boolean), themes: th, failed: Object.keys(fail).length, failDetail: fail, ...(Object.keys(stale).length ? { staleSyms: stale } : {}), ok: Object.keys(got).length, total: syms.length, sectors: secOut, ...(secFail.length ? { sectorsFail: secFail } : {}) };
 }
 /** 새로 받은 결과 r 을 이전 파일 prev 와 합친다. 미국 종목을 하나도 못 받았으면 이전 미국 요약을 그대로 두고(stale 표시), 지수 일봉은 새로 받은 것만 덮어쓴다.
  *  반환 {out, usable}: usable=false 면 새로 얻은 것도, 이전에 있던 것도 없다 → 실패 처리 */
