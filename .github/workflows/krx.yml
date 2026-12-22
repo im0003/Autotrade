@@ -1,0 +1,45 @@
+name: collect-krx
+# 한국거래소(KRX) Open API 공식 자료 → krx.enc (암호로 잠근 파일만 저장 — 약관상 원문 공개 금지)
+# 전 거래일 자료를 아침에 받음: 한국 월~금 07:47 · 08:17 · 09:37, 놓치면 18:07 보충 (모두 UTC로 적음)
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "47 22 * * 0-4"
+    - cron: "17 23 * * 0-4"
+    - cron: "37 0 * * 1-5"
+    - cron: "7 9 * * 1-5"
+permissions:
+  contents: write
+concurrency:
+  group: krx
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: collect
+        env:
+          KRX_API_KEY: ${{ secrets.KRX_API_KEY }}
+          KRX_PASS: ${{ secrets.KRX_PASS }}
+        run: node scripts/collect-krx.mjs krx.enc
+      - name: save
+        run: |
+          [ -f krx.enc ] || exit 0
+          git config user.name "news-bot"
+          git config user.email "news-bot@users.noreply.github.com"
+          git add krx.enc
+          git diff --cached --quiet && exit 0
+          git commit -m "krx update"
+          for i in 1 2 3 4 5; do
+            if git push; then exit 0; fi
+            echo "push 거절 — 최신을 받아 다시 시도 ($i/5)"
+            git pull --rebase origin main || git rebase --abort 2>/dev/null
+            sleep $((i * 2))
+          done
+          echo "::error::5번 시도했지만 저장하지 못했습니다"
+          exit 1
