@@ -7,9 +7,16 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
       - env:
           KRX_API_KEY: ${{ secrets.KRX_API_KEY }}
-        run: node krx-probe.mjs
+          KRX_PASS: probe-only
+        run: |
+          node scripts/collect-krx.mjs t.enc
+          node krx-probe.mjs
+          node scripts/collect-krx.mjs t.enc
