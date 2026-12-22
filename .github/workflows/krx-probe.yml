@@ -1,0 +1,15 @@
+name: krx probe
+on:
+  push:
+    branches: [krx-probe]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          KRX_API_KEY: ${{ secrets.KRX_API_KEY }}
+        run: node krx-probe.mjs
