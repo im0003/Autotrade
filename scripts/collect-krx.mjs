@@ -20,12 +20,14 @@ async function get(path, d) {
   for (let i = 0; ; i++) {
     try {
       const r = await fetch(`https://data-dbg.krx.co.kr/svc/apis/${path}?basDd=${d}`, { headers: { AUTH_KEY: KEY }, signal: AbortSignal.timeout(30000) });
-      if (r.status === 401 || r.status === 403) throw Object.assign(new Error(`${path} 권한 없음(${r.status})`), { fatal: true });
+      if (r.status === 401) throw Object.assign(new Error(`${path} 권한 없음(401)`), { fatal: true });
+      // 403은 승인된 API에서도 짧은 시간에 많이 부르면 가끔 나옴(12/22 첫 실행) → 오래 쉬고 다시
+      if (r.status === 403) { const b = (await r.text().catch(() => "")).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").slice(0, 120); throw Object.assign(new Error(`${path} 거절(403) ${b}`), { slow: true }); }
       if (!r.ok) throw new Error(`${path} HTTP ${r.status}`);
       const j = await r.json();
       if (!Array.isArray(j.OutBlock_1)) throw new Error(`${path} 형식 다름`);
       return j.OutBlock_1;
-    } catch (e) { if (e.fatal || i >= 2) throw e; await sleep(1500 * (i + 1)); }
+    } catch (e) { if (e.fatal || i >= 3) throw e; e.slow && console.log(d, e.message, "— 쉬고 다시"); await sleep((e.slow ? 15000 : 1500) * (i + 1)); }
   }
 }
 export function mergeIdx(st, d, rows) {
@@ -59,21 +61,22 @@ async function main() {
   let st = null;
   try { st = await unseal(await readFile(OUT, "utf8"), PASS); } catch (e) { console.log("이전 파일 없음/암호 바뀜 — 처음부터 받음"); }
   st = st?.v === 1 ? st : { v: 1, at: 0, days: [], off: [], ix: { KOSPI: {}, KOSDAQ: {} }, oh: { KOSPI: [], KOSDAQ: [] }, vh: {}, stk: null };
-  const full = Number(process.env.KRX_DAYS) || KEEP_OH, had = new Set([...st.days, ...st.off]), all = weekdays(full), todo = all.filter((d) => !had.has(d)).reverse(), lastDays = new Set(all.slice(0, KEEP_V + 3));
-  let got = 0;
-  for (const d of todo) {
-    const [p, q] = await Promise.all([get("idx/kospi_dd_trd", d), get("idx/kosdaq_dd_trd", d)]);
+  const full = Number(process.env.KRX_DAYS) || KEEP_OH, had = new Set([...st.days, ...st.off]), all = weekdays(full), todo = all.filter((d) => !had.has(d)), lastDays = new Set(all.slice(0, KEEP_V + 3));
+  let got = 0, fail = null;
+  // 최신 날짜부터. 중간에 막혀도 받은 데까지 저장하고 다음 실행이 이어서 받음
+  try { for (const d of todo) {
+    const p = await get("idx/kospi_dd_trd", d), q = await get("idx/kosdaq_dd_trd", d);
     if (!p.length || !q.length) { d < all[1] && st.off.push(d); console.log(d, "자료 없음"); continue; }
     if (lastDays.has(d)) {
-      const [sp, sq] = await Promise.all([get("sto/stk_bydd_trd", d), get("sto/ksq_bydd_trd", d)]);
+      const sp = await get("sto/stk_bydd_trd", d), sq = await get("sto/ksq_bydd_trd", d);
       if (!sp.length || !sq.length) { console.log(d, "종목 자료 아직 없음"); continue; }
       mergeStk(st, d, { KOSPI: sp, KOSDAQ: sq }, !st.stk || d >= st.stk.dt);
     }
     mergeIdx(st, d, { KOSPI: p, KOSDAQ: q });
-    st.days.push(d), got++; await sleep(120);
-  }
+    st.days.push(d), got++; await sleep(250);
+  } } catch (e) { fail = e; console.log("중단:", e.message); }
   st.days.sort(), st.days.splice(0, Math.max(0, st.days.length - KEEP_OH - 10)), st.off.sort(), st.off.splice(0, Math.max(0, st.off.length - 60));
-  if (!got) { console.log("새 자료 없음", st.days.at(-1)); return; }
+  if (!got) { if (fail) throw fail; console.log("새 자료 없음", st.days.at(-1)); return; }
   st.at = Date.now();
   const t = await seal(st, PASS);
   await writeFile(OUT, t);
