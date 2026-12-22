@@ -4,7 +4,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { webcrypto as wc } from "node:crypto";
 import { gzipSync, gunzipSync } from "node:zlib";
 const OUT = process.argv[2] || "krx.enc", KEY = (process.env.KRX_API_KEY || "").trim(), PASS = (process.env.KRX_PASS || "").trim();
-const KEEP_IX = 60, KEEP_OH = 250, KEEP_V = 20, MAIN = { KOSPI: "코스피", KOSDAQ: "코스닥" };
+const KEEP_IX = 60, KEEP_OH = 250, KEEP_V = 21, MAIN = { KOSPI: "코스피", KOSDAQ: "코스닥" };
 const N = (v) => { const n = Number(String(v ?? "").replace(/,/g, "")); return v !== "" && v != null && Number.isFinite(n) ? n : null; };
 const ek = async (p) => wc.subtle.importKey("raw", await wc.subtle.digest("SHA-256", new TextEncoder().encode(p)), "AES-GCM", false, ["encrypt", "decrypt"]);
 export async function seal(o, p) {
@@ -45,7 +45,7 @@ export function mergeStk(st, d, rows, last) {
     const c = String(x.ISU_CD || ""), v = Math.round((N(x.ACC_TRDVAL) || 0) / 1e8 * 10) / 10;
     if (!c) continue;
     const h = st.vh[c] || (st.vh[c] = []);
-    h.push([d, v]), h.sort((p, q) => p[0] < q[0] ? -1 : 1), h.length > KEEP_V && h.splice(0, h.length - KEEP_V);
+    h.some((q) => q[0] === d) || h.push([d, v, N(x.FLUC_RT)]), h.sort((p, q) => p[0] < q[0] ? -1 : 1), h.length > KEEP_V && h.splice(0, h.length - KEEP_V);
     last && (s[c] = [x.ISU_NM, mk === "KOSPI" ? "P" : "Q", N(x.TDD_OPNPRC), N(x.TDD_HGPRC), N(x.TDD_LWPRC), N(x.TDD_CLSPRC), N(x.FLUC_RT), v, Math.round((N(x.MKTCAP) || 0) / 1e8), /관리|환기|SPAC|스팩/.test(x.SECT_TP_NM || "") ? String(x.SECT_TP_NM) : ""]);
   }
   if (last) { st.stk = { dt: d, s }; for (const c of Object.keys(st.vh)) s[c] || delete st.vh[c]; }
@@ -67,15 +67,18 @@ async function main() {
   try { for (const d of todo) {
     const p = await get("idx/kospi_dd_trd", d), q = await get("idx/kosdaq_dd_trd", d);
     if (!p.length || !q.length) { d < all[1] && st.off.push(d); console.log(d, "자료 없음"); continue; }
-    if (lastDays.has(d)) {
-      const sp = await get("sto/stk_bydd_trd", d), sq = await get("sto/ksq_bydd_trd", d);
-      if (!sp.length || !sq.length) { console.log(d, "종목 자료 아직 없음"); continue; }
-      mergeStk(st, d, { KOSPI: sp, KOSDAQ: sq }, !st.stk || d >= st.stk.dt);
-    }
     mergeIdx(st, d, { KOSPI: p, KOSDAQ: q });
     st.days.push(d), got++; await sleep(250);
   } } catch (e) { fail = e; console.log("중단:", e.message); }
   st.days.sort(), st.days.splice(0, Math.max(0, st.days.length - KEEP_OH - 10)), st.off.sort(), st.off.splice(0, Math.max(0, st.off.length - 60));
+  // Z434 테마 흐름용: 종목별 등락률이 없던 예전 자료면 최근 날짜의 종목 자료만 다시 받음(st.sd = 등락률까지 받은 날)
+  st.sd || (st.sd = [], st.vh = {});
+  if (!fail) try { for (const d of [...lastDays].filter((d) => st.days.includes(d) && !st.sd.includes(d))) {
+    const sp = await get("sto/stk_bydd_trd", d), sq = await get("sto/ksq_bydd_trd", d);
+    if (!sp.length || !sq.length) continue;
+    mergeStk(st, d, { KOSPI: sp, KOSDAQ: sq }, !st.stk || d >= st.stk.dt), st.sd.push(d), got++; await sleep(250);
+  } } catch (e) { fail = e; console.log("중단:", e.message); }
+  st.sd.sort(), st.sd.splice(0, Math.max(0, st.sd.length - 30));
   if (!got) { if (fail) throw fail; console.log("새 자료 없음", st.days.at(-1)); return; }
   st.at = Date.now();
   const t = await seal(st, PASS);
