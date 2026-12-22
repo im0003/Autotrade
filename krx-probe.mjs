@@ -1,5 +1,4 @@
 import {readFile} from "node:fs/promises";import {unseal} from "./scripts/collect-krx.mjs";
-const s=await unseal(await readFile("t.enc","utf8"),process.env.KRX_PASS);
-for(const m of ["KOSPI","KOSDAQ"])console.log("NM",m,Object.entries(s.ix[m]).map(([k,v])=>k+":"+v.length).join(" | "));
-console.log("OH",s.oh.KOSPI.length,s.oh.KOSDAQ.length,"VH",Object.keys(s.vh).length,"dt",s.stk.dt,"off",s.off.join(","));
-console.log("SECT",[...new Set(Object.values(s.stk.s).map(x=>x[9]))].join(","));
+const s=(await unseal(await readFile("t.enc","utf8"),process.env.KRX_PASS)).stk.s,nz=x=>x.replace(/\s/g,"").toUpperCase(),seen=new Set();
+for(const [c,n] of JSON.parse(await readFile("ta.json","utf8"))){if(seen.has(c))continue;seen.add(c);const r=s[c];if(!r||nz(r[0])!==nz(n))console.log("DIFF",c,n,"=>",r?r[0]:"없음", r?"":Object.entries(s).filter(([,x])=>nz(x[0])===nz(n)).map(x=>x[0]).join())}
+console.log("DIFF total",seen.size);
