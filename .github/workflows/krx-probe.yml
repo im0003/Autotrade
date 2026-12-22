@@ -17,4 +17,7 @@ jobs:
           KRX_API_KEY: ${{ secrets.KRX_API_KEY }}
           KRX_PASS: probe-only
         run: |
+          KRX_DAYS=40 node scripts/old/collect-krx.mjs t.enc
+          node scripts/collect-krx.mjs t.enc
           node krx-probe.mjs
+          node scripts/collect-krx.mjs t.enc
