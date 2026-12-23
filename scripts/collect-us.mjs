@@ -27,7 +27,9 @@ export const US_THEMES = [
   { id: "shipping", name: "해운", kr: ["운송_해운"], syms: ["ZIM","MATX","DAC","GSL"] },
   { id: "shipbuild", name: "조선·함정", kr: ["조선_Eco선","조선_해양플랜트","조선_LNG보냉재","조선_해양플랜트기자재"], syms: ["HII","GD"] },
   { id: "steel", name: "철강", kr: ["강관","합금철"], syms: ["NUE","STLD","CLF"] },
-  { id: "metals", name: "비철·희소금속", kr: ["비철금속주","희소금속"], syms: ["FCX","SCCO","MP"] },
+  { id: "metals", name: "비철금속", kr: ["비철금속주"], syms: ["FCX","SCCO"] },
+  // 2026-12-24 희토류 분리: 12/22 MP +13.95%가 구리 두 종목과 평균 나 +4%로 보이던 문제(사용자 "희토류 구분해주고")
+  { id: "rareearth", name: "희토류", kr: ["희소금속"], syms: ["MP","USAR","CRML"] },
   { id: "solar", name: "태양광", kr: ["태양광_잉곳/웨이퍼/셀/모듈","태양광_부품/소재/장비","태양광_폴리실리콘","태양광_발전/설치/운영"], syms: ["FSLR","ENPH","RUN","SEDG"] },
   { id: "game", name: "게임", kr: ["게임_온라인","게임_모바일"], syms: ["RBLX","EA","TTWO"] },
   { id: "content", name: "콘텐츠·엔터", kr: ["컨텐츠_영상","컨텐츠_음원","컨텐츠_메니지먼트","컨텐츠_한류"], syms: ["NFLX","SPOT","LYV"] },
@@ -69,7 +71,7 @@ export const US_SECTORS = [
   ["LIT", "리튬·배터리", "industry", "battery"], ["DRIV", "자율주행·전기차", "industry", "battery"], ["TAN", "태양광", "industry", "solar"], ["ICLN", "청정에너지", "industry", null],
   ["NLR", "원자력", "industry", "power"], ["URA", "우라늄", "industry", "power"], ["GRID", "스마트그리드", "industry", "dcinfra"], ["SRVR", "데이터센터", "industry", "dcinfra"],
   ["BOTZ", "로봇·AI 장비", "industry", "robot"], ["QTUM", "양자컴퓨팅", "industry", "quantum"], ["BLOK", "블록체인", "industry", "crypto"], ["BITO", "비트코인 선물", "industry", "crypto"],
-  ["XME", "금속·광업", "industry", "metals"], ["GDX", "금광", "industry", null], ["COPX", "구리", "industry", "metals"], ["REMX", "희토류·전략금속", "industry", "metals"], ["SLX", "철강", "industry", "steel"],
+  ["XME", "금속·광업", "industry", "metals"], ["GDX", "금광", "industry", null], ["COPX", "구리", "industry", "metals"], ["REMX", "희토류·전략금속", "industry", "rareearth"], ["SLX", "철강", "industry", "steel"],
   ["KRE", "지역은행", "industry", "bank"], ["KCE", "자본시장", "industry", "broker"], ["KIE", "보험", "industry", null], ["XRT", "소매", "industry", null], ["XHB", "주택건설", "industry", "build"], ["PAVE", "인프라", "industry", "build"],
   ["KWEB", "중국 인터넷", "industry", null], ["ESPO", "게임·e스포츠", "industry", "game"], ["MOO", "농업", "industry", null], ["ARKK", "혁신 성장(ARK)", "industry", null],
 ];
@@ -193,6 +195,13 @@ export async function collectUs({ fetchImpl = fetch, nowMs = Date.now(), themes 
 /** 새로 받은 결과 r 을 이전 파일 prev 와 합친다. 미국 종목을 하나도 못 받았으면 이전 미국 요약을 그대로 두고(stale 표시), 지수 일봉은 새로 받은 것만 덮어쓴다.
  *  반환 {out, usable}: usable=false 면 새로 얻은 것도, 이전에 있던 것도 없다 → 실패 처리 */
 export function mergeWithPrev(r, prev) {
+  // 야후가 오전 10시 무렵부터 마지막 봉을 빼고 줄 때가 있어(12/16·17·18·19·23) 아침에 받은 새 숫자를 하루 전 숫자로 덮어썼다 → 더 오래된 자료면 이전 것을 그대로 둔다
+  const secD = (x) => (x?.sectors || []).map((q) => q.d || "").sort().at(-1) || "";
+  if (secD(prev) > secD(r) && prev.sectors.length) r = { ...r, sectors: prev.sectors };
+  if (r.ok > 0 && prev?.themes?.length && prev.session && (prev.session > r.session || (prev.session === r.session && r.ok < (prev.ok || 0) * 0.7))) {
+    const k = {}; for (const f of ["themes", "indices", "session", "movers", "news", "ok"]) if (prev[f] !== undefined) k[f] = prev[f];
+    r = { ...r, ...k, staleSyms: prev.staleSyms || {}, keptPrev: true };
+  }
   if (!(r.sectors?.length) && Array.isArray(prev?.sectors) && prev.sectors.length) r = { ...r, sectors: prev.sectors };   // 업종을 못 받으면 이전 값 유지
   if (!r.night && prev?.night) r = { ...r, night: prev.night, nightStale: true };
   if (!r.nightStocks && prev?.nightStocks) r = { ...r, nightStocks: prev.nightStocks, nightStale: true };
