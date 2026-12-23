@@ -111,13 +111,30 @@ export function lastChange(bars) {
   if (bars.length < 2) return null; const a = bars[bars.length - 2], b = bars[bars.length - 1];
   return a.c > 0 ? { d: b.d, close: +b.c.toFixed(2), chg: +(((b.c / a.c - 1) * 100).toFixed(2)) } : null;
 }
+/** 마지막 두 봉 사이에 평일이 빠졌는지(야후가 전날 봉을 빼고 줄 때가 있음: 12/23 장중에 12/22 봉이 통째로 없어 전 종목이 이틀치 등락으로 계산됨). 휴장일도 걸리지만 그때는 전일 종가가 같아 결과가 같다 */
+export function missDay(bars) {
+  if (bars.length < 2) return "";
+  const ms = (d) => Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6)), a = ms(bars.at(-2).d), b = ms(bars.at(-1).d);
+  for (let t = b - 864e5; t > a; t -= 864e5) { const w = new Date(t).getUTCDay(); if (w > 0 && w < 6) return new Date(t).toISOString().slice(0, 10).replace(/-/g, ""); }
+  return "";
+}
+/** 빠진 날이 있으면 하루치 차트의 '전일 종가'로 메운다. 못 메우면 등락이 이틀치라 gap 표시 */
+export async function fillGap(sym, bars, f = fetch) {
+  const d = missDay(bars); if (!d) return bars;
+  try {
+    const j = await (await f(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=1d&interval=5m`, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(15000) })).json();
+    const m = j?.chart?.result?.[0]?.meta || {}, pc = Number(m.previousClose ?? m.chartPreviousClose), md = m.regularMarketTime ? new Date(m.regularMarketTime * 1000).toISOString().slice(0, 10).replace(/-/g, "") : "";
+    if (pc > 0 && md === bars.at(-1).d) return Object.assign([...bars.slice(0, -1), { d, c: pc }, bars.at(-1)], { filled: Math.abs(pc / bars.at(-2).c - 1) > 1e-4 });
+  } catch { /* 아래에서 표시 */ }
+  return Object.assign(bars, { gap: d });
+}
 async function getBars(sym, f = fetch) {
   const tries = [
     async () => parseYahoo(await (await f(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=10d&interval=1d`, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(15000) })).json()),
     async () => { if (sym.startsWith("^")) throw new Error("지수는 야후만"); const r = await f(`https://stooq.com/q/d/l/?s=${encodeURIComponent(sym.toLowerCase())}.us&i=d`, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return parseStooq(await r.text()); },
   ];
   const errs = [];
-  for (const [i, t] of tries.entries()) { try { const b = await t(); if (b.length >= 2) return { bars: b, src: i ? "stooq" : "yahoo" }; errs.push(i ? "stooq 비어 있음" : "yahoo 비어 있음"); } catch (e) { errs.push(`${i ? "stooq" : "yahoo"} ${String(e?.message || e).slice(0, 60)}`); } }
+  for (const [i, t] of tries.entries()) { try { const b = await t(); if (b.length >= 2) return { bars: i ? b : await fillGap(sym, b, f), src: i ? "stooq" : "yahoo" }; errs.push(i ? "stooq 비어 있음" : "yahoo 비어 있음"); } catch (e) { errs.push(`${i ? "stooq" : "yahoo"} ${String(e?.message || e).slice(0, 60)}`); } }
   return { bars: [], errs };
 }
 
@@ -170,8 +187,8 @@ export async function getKr200(fetchImpl = fetch, nowMs = Date.now(), coin = "xy
   } catch { return null; }
 }
 export async function collectUs({ fetchImpl = fetch, nowMs = Date.now(), themes = US_THEMES, index = US_INDEX, krIndex = KR_INDEX, sectors = US_SECTORS } = {}) {
-  const syms = [...new Set([...themes.flatMap((t) => t.syms), ...index.map((x) => x[0])])], got = {}, fail = {};
-  for (let i = 0; i < syms.length; i += 4) await Promise.all(syms.slice(i, i + 4).map(async (s) => { const r = await getBars(s, fetchImpl); if (r.bars.length) got[s] = { ...lastChange(r.bars), src: r.src }; else fail[s] = r.errs; }));
+  const syms = [...new Set([...themes.flatMap((t) => t.syms), ...index.map((x) => x[0])])], got = {}, fail = {}, filled = [], gaps = [];
+  for (let i = 0; i < syms.length; i += 4) await Promise.all(syms.slice(i, i + 4).map(async (s) => { const r = await getBars(s, fetchImpl); if (r.bars.length) { got[s] = { ...lastChange(r.bars), src: r.src }; r.bars.filled && filled.push(s); r.bars.gap && gaps.push(s); } else fail[s] = r.errs; }));
   // 날짜가 늦게 갱신된 종목(마지막 봉이 가장 최근 미국 장 날짜보다 이른 것)은 그날 등락이 아니므로 뺀다 — 12/18 EWY·SPY·QQQ·SOXX가 12/17 값으로 들어간 문제
   const sess0 = Object.values(got).map((g) => g.d).sort().at(-1) || "", stale = {};
   for (const [s, g] of Object.entries(got)) if (sess0 && g.d < sess0) { stale[s] = g.d; delete got[s]; }
@@ -190,7 +207,7 @@ export async function collectUs({ fetchImpl = fetch, nowMs = Date.now(), themes 
   const night = await getKr200(fetchImpl, nowMs);
   const nightStocks = {};   // 삼성전자·SK하이닉스 해외 무기한선물(대용 지표). 못 받으면 빠진다
   for (const [k, coin] of [["삼성전자", "xyz:SMSN"], ["SK하이닉스", "xyz:SKHX"]]) { const v = await getKr200(fetchImpl, nowMs, coin); if (v) nightStocks[k] = { chg: v.chg, price: v.price }; }
-  return { at: nowMs, market, ...(night ? { night } : {}), ...(Object.keys(nightStocks).length ? { nightStocks } : {}), news, ...(Object.keys(newsFail).length ? { newsFail } : {}), movers, krIdx, ...(Object.keys(krFail).length ? { krFail } : {}), session: dates.at(-1) || "", indices: index.map(([s, n]) => (got[s] ? { sym: s, name: n, chg: got[s].chg } : null)).filter(Boolean), themes: th, failed: Object.keys(fail).length, failDetail: fail, ...(Object.keys(stale).length ? { staleSyms: stale } : {}), ok: Object.keys(got).length, total: syms.length, sectors: secOut, ...(secFail.length ? { sectorsFail: secFail } : {}) };
+  return { at: nowMs, market, ...(night ? { night } : {}), ...(Object.keys(nightStocks).length ? { nightStocks } : {}), news, ...(Object.keys(newsFail).length ? { newsFail } : {}), movers, krIdx, ...(Object.keys(krFail).length ? { krFail } : {}), session: dates.at(-1) || "", indices: index.map(([s, n]) => (got[s] ? { sym: s, name: n, chg: got[s].chg } : null)).filter(Boolean), themes: th, failed: Object.keys(fail).length, failDetail: fail, ...(Object.keys(stale).length ? { staleSyms: stale } : {}), ok: Object.keys(got).length, total: syms.length, ...(filled.length ? { filled: filled.length } : {}), ...(gaps.length ? { gapSyms: gaps } : {}), sectors: secOut, ...(secFail.length ? { sectorsFail: secFail } : {}) };
 }
 /** 새로 받은 결과 r 을 이전 파일 prev 와 합친다. 미국 종목을 하나도 못 받았으면 이전 미국 요약을 그대로 두고(stale 표시), 지수 일봉은 새로 받은 것만 덮어쓴다.
  *  반환 {out, usable}: usable=false 면 새로 얻은 것도, 이전에 있던 것도 없다 → 실패 처리 */
@@ -224,6 +241,7 @@ if (process.argv[1] && process.argv[1].endsWith("collect-us.mjs")) {
     console.log(`삼성/하이닉스 선물형: ${Object.entries(r.nightStocks || {}).map(([k, v]) => `${k} ${v.chg}%`).join(", ") || "못 받음"}`);
     console.log(r.night ? `KOSPI200 24h(해외) ${r.night.price} · 마감 대비 ${r.night.chg}%` : "KOSPI200 24h(해외) 못 받음");
     console.log(`업종·산업 ETF ${r.sectors.length}/${US_SECTORS.length}개 받음${r.sectors.length ? ` · 가장 센 곳: ${r.sectors.slice(0, 3).map((x) => `${x.name} ${x.chg}%`).join(", ")}` : ""}${r.sectorsFail ? ` · 실패 ${r.sectorsFail.join(",")}` : ""}`);
+    if (r.filled || r.gapSyms) console.log(`빠진 전날 봉: 메움 ${r.filled || 0}종목 · 못 메움 ${(r.gapSyms || []).length}종목${r.gapSyms ? ` (${r.gapSyms.slice(0, 8).join(",")})` : ""}`);
     if (r.failed) { const ex = Object.entries(r.failDetail).slice(0, 5).map(([k, v]) => `${k}: ${v.join(" / ")}`); console.log(`실패 ${r.failed}개 — 예) ${ex.join(" | ")}`); }
     let prev = null; try { prev = JSON.parse(fs.readFileSync(out, "utf8")); } catch { /* 이전 파일 없음 */ }
     const m = mergeWithPrev(r, prev);
