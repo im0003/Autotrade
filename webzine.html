@@ -319,6 +319,17 @@ const KR = (() => {
   }
   function ixUS(U, sym) { return (U?.indices || []).find((x) => x.sym === sym); }
   // 자동 분석: 각 줄은 [점수, 글]. 점수 합으로 우호·중립·경계.
+  // 외국인 현물·선물을 쉬운 말 한 줄로(사용자 12/24 "좀 더 직관적으로"). 결론 먼저, 어려운 말(헤지·차익거래) 안 씀. 크기 말(조금·많이)은 금액으로, 기준은 검증 전 출발점
+  function KfPlain(sF, fF, eok) {
+    if (!Number.isFinite(sF) || !Number.isFinite(fF) || !sF || !fF) return "";
+    const z = (v, lo, hi) => Math.abs(v) < lo ? "조금 " : Math.abs(v) >= hi ? "많이 " : "", a = z(sF, 1000, 5000), b = z(fF, 1000, 4000), S = `주식 ${eok(sF)}`, T = `선물 ${eok(fF)}`;
+    if (a === "조금 " && b === "조금 ") return `외국인은 거의 움직이지 않았습니다. ${S}, ${T}으로 둘 다 적어 참고만 하세요.`;
+    if (sF > 0 && fF > 0) return `외국인이 오르는 쪽에 섰습니다. 주식도 ${a}사고(${eok(sF)}) 선물도 ${b}샀습니다(${eok(fF)}).`;
+    if (sF < 0 && fF < 0) return `외국인이 내리는 쪽에 섰습니다. 주식도 ${a}팔고(${eok(sF)}) 선물도 ${b}팔았습니다(${eok(fF)}).`;
+    if (b === "조금 ") return `외국인이 주식을 ${a}${sF > 0 ? "샀" : "팔았"}습니다(${eok(sF)}). 선물은 거의 그대로입니다(${eok(fF)}).`;
+    if (sF > 0) return `외국인이 조심하는 모습입니다. 주식은 ${a}샀지만(${eok(sF)}) 지수가 내리면 버는 선물 매도를 ${b}했습니다(${eok(fF)}). 오늘 아침에도 선물을 계속 파는지 보세요.`;
+    return `외국인 방향이 엇갈렸습니다. 주식은 ${a}팔았지만(${eok(sF)}) 지수가 오르면 버는 선물은 ${b}샀습니다(${eok(fF)}). 오늘 아침 주식도 사기 시작하는지 보세요.`;
+  }
   function analyze(U, ms) {
     const k = U?.krFlow, out = [], kp = idx("KOSPI", U), nq = ms["나스닥"]?.chg, sox = ms["필라델피아 반도체"]?.chg, nt = k?.night?.chg, fx = ms["원/달러 환율"];
     let sc = 0;
@@ -339,11 +350,8 @@ const KR = (() => {
       const fF = k.fut?.flows?.foreign, sF = k.kospi?.flows?.foreign, H = U.krFlowHist || [];
       const st = (key) => { const h = H.filter((x) => isFinite(x?.[key])); if (!h.length) return 0; const s = Math.sign(h[h.length - 1][key]); let n = 0; for (let i = h.length - 1; i >= 0 && s && Math.sign(h[i][key]) === s; i--) n++; return s * n; };
       const sfS = st("spotF"), ffS = st("futF"), sx = (n) => Math.abs(n) >= 2 ? `(${Math.abs(n)}일째)` : "";
-      let t = `${md(k.bizdate)} 외국인: 현물 ${eok(sF)}${sx(sfS)} · 선물 ${eok(fF)}${sx(ffS)}.`, s = 0;
-      if (sF > 0 && fF > 0) t += " 현물·선물을 함께 샀습니다. 외국인 방향이 우호적입니다.", s = 1;
-      else if (sF < 0 && fF < 0) t += " 현물·선물을 함께 팔았습니다. 하락 쪽에 무게를 둔 흐름이라 경계가 필요합니다.", s = -1;
-      else if (sF < 0 && fF > 0) t += " 현물은 팔고 선물은 샀습니다. 헤지나 차익거래일 수 있어 방향을 단정하기 어렵습니다. 개장 후 외국인 현물이 매수로 도는지가 관건입니다.";
-      else if (sF > 0 && fF < 0) t += " 현물은 사고 선물은 팔았습니다. 현물 매수를 선물로 헤지했을 수 있습니다.";
+      const s = sF > 0 && fF > 0 ? 1 : sF < 0 && fF < 0 ? -1 : 0, kp = KfPlain(sF, fF, eok), sk = [[sfS, "주식"], [ffS, "선물"]].filter((x) => Math.abs(x[0]) >= 2).map((x) => `${x[1]}은 ${Math.abs(x[0])}일째 ${x[0] > 0 ? "사는" : "파는"} 중`).join(", ");
+      const t = `${md(k.bizdate)} ${kp || `외국인: 주식 ${eok(sF)} · 선물 ${eok(fF)}.`}${sk ? ` (${sk})` : ""}`;
       add(s, t);
     }
     const b = k?.kospi?.breadth;
