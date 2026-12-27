@@ -224,8 +224,8 @@ const WZ = (() => {
   }
   // 호재·악재(제목 말 기준, 대략) — 매파/비둘기 발언은 따로
   const UPA = /(?:\d%?|주가|목표가)\s*↑|▲/, DNA = /(?:\d%?|주가|목표가)\s*↓|▼/;
-  const GOOD = /급등|폭등|상한가|불기둥|상승|랠리|강세|반등|최고|호조|호실적|수주(?! ?(?:무산|취소|실패|불발))|(?<!유동성)공급계약|흑자|상향|승인|허가(?! ?(?:받나|날까|받을까|취소|반려))|기술이전|기술수출|무상증자|자사주|순매수|돌파|신고가|사상 ?최대|증가|개선|비둘기|인하 기대|surge|soar|jump|rally|rallied|rises?\b|rose\b|climb(?:s|ed)\b|rebound|gains?\b|gained\b|beats?\b|record high|upgrade|raises? (?:outlook|guidance|forecast)|approv|wins?\b|dovish|rate cut hopes/i;
-  const BAD = /수주 ?(?:무산|취소|실패|불발)|지위 ?상실|하한가|결렬|급락|하락|약세|폭락|최저|부진|적자|하향|(?:지분|주주 ?가치|주식 ?가치|보통주) ?희석(?! ?우려 ?(?:완화|해소))|무상감자|투자경고 ?종목|유상증자|전환사채|신주인수권|관세|제재|소송|횡령|배임|거래정지|관리종목|리콜|순매도|감소|악화|우려(?! ?(?:완화|해소|불식|덜))|쇼크|긴축|서두르지 않|신중론|매파|plunge|tumble|falls?\b|fell\b|drops?\b|dropped\b|slump|sinks?\b|sank\b|slides?\b|slid\b|declin(?:e|es|ed)\b|sell-?off|\bhit by\b|(?:export|chip) (?:control|curb|restriction|ban)s?\b|miss(?:es)?\b|downgrade|cuts? (?:guidance|forecast|outlook)|tariff|\bban\b|probe|lawsuit|recall|layoff|hawkish|no hurry|higher for longer|sticky/i;
+  const GOOD = /급등|폭등|상한가|불기둥|상승|랠리|강세|반등|최고|호조|호실적|수주(?! ?(?:무산|취소|실패|불발))|(?<!유동성)공급계약(?! ?(?:해지|취소|종료(?!일)))|흑자|상향|승인|허가(?! ?(?:받나|날까|받을까|취소|반려))|기술이전|기술수출|무상증자|자사주|순매수|돌파|신고가|사상 ?최대|증가|개선|비둘기|인하 기대|surge|soar|jump|rally|rallied|rises?\b|rose\b|climb(?:s|ed)\b|rebound|gains?\b|gained\b|beats?\b|record high|upgrade|raises? (?:outlook|guidance|forecast)|approv|wins?\b|dovish|rate cut hopes/i;
+  const BAD = /수주 ?(?:무산|취소|실패|불발)|지위 ?상실|하한가|결렬|급락|하락|약세|폭락|최저|부진|적자|하향|(?:지분|주주 ?가치|주식 ?가치|보통주) ?희석(?! ?우려 ?(?:완화|해소))|무상감자|투자경고 ?종목|유상증자|전환사채(?![^…]{0,16}?(?:분할|상환|취득|소각|전량 전환|주식 전환))|공급계약 ?(?:해지|취소|종료(?!일))|신주인수권|관세|제재|소송|횡령|배임|거래정지|관리종목|리콜|순매도|감소|악화|우려(?! ?(?:완화|해소|불식|덜))|쇼크|긴축|서두르지 않|신중론|매파|plunge|tumble|falls?\b|fell\b|drops?\b|dropped\b|slump|sinks?\b|sank\b|slides?\b|slid\b|declin(?:e|es|ed)\b|sell-?off|\bhit by\b|(?:export|chip) (?:control|curb|restriction|ban)s?\b|miss(?:es)?\b|downgrade|cuts? (?:guidance|forecast|outlook)|tariff|\bban\b|probe|lawsuit|recall|layoff|hawkish|no hurry|higher for longer|sticky/i;
   // 유가는 한국(원유 수입국) 기준으로 뒤집어 봄: 유가 오름 = 악재, 유가 내림 = 호재. 유가 문구는 떼고 나머지 말로 따로 판정
   const OIL = /저유가|고유가|(?:(?:국제 ?|두바이 ?)?유가(?!증권|족|공|네|읍)|국제 ?원유|원유(?! ?(?:시추|개발|운반|수송|기업|ETF|ETN|인버스|레버리지))|브렌트유?|서부 ?텍사스[^\s,…·]{0,6}|WTI)(?:(?!증시|지수|코스피|코스닥|나스닥|다우|S&P|주가|[가-힣]주(?=[ ,·…]|$)|부담|공포|경고|틱|제자리)[^…]){0,26}?(급등|폭등|돌파|상승|반등|강세|오름|오르|올라|올랐|치솟|뛰|껑충|들썩|고공|↑|▲|급락|폭락|하락|약세|내림|내리|내려|내렸|떨어|안정|진정|↓|▼)|(?:\boil|crude|brent|\bwti)\b[^,.;:]{0,25}?(gains?|rises?|rising|jumps?|surges?|soars?|climbs?|spikes?|rall(?:y|ies)|higher|advances?|falls?|falling|drops?|slides?|sinks?|tumbles?|plunges?|slumps?|lower|declines?)|(high|higher|rising|surging|low|lower|falling) (?:oil|crude)(?: prices?)?/gi;
   // 금리·물가도 오르면 부담(악재). 물가가 내리면 호재, 시장금리 하락은 위험회피 때문일 때가 많아 어느 쪽도 아님
@@ -262,7 +262,15 @@ const WZ = (() => {
   const RALLY_END = /(?<!year[- ])\b(?:end(?:s|ed|ing)?|snap(?:s|ped|ping)?|halt(?:s|ed)?|break(?:s|ing)?|broke|stall(?:s|ed)?|los(?:es|t)|paus(?:es|ed)|fad(?:es|ed)|cool(?:s|ed)?)\b[^,.;:]{0,30}?\b(?:rally|winning streak|gains?|run|advance)\b|\b(?:rally|rebound|winning streak|gains?) (?:fails?|failed|ends?|ended|stalls?|stalled|fades?|faded|fizzles?|fizzled|pauses?|paused|halts?|halted|cools?|cooled)\b|(?:상승세|랠리|오름세|연속 ?상승)(?:를|을|가|이)? ?(?:마감하고|끝내고|끝나고|멈추|마침표|제동|종료)/gi;
   // 하락이 끝났다는 말은 하락이 아님
   const FALL_END = /\b(?:end(?:s|ed|ing)?|snap(?:s|ped|ping)?|halt(?:s|ed)?|break(?:s|ing)?|broke)\b[^,.;:]{0,30}?\b(?:losing streak|slide|slump|losses|sell-?off|decline)\b|(?:하락세|내림세|연속 ?하락)(?:를|을|가|이)? ?(?:끝내고|끝나고|멈추|마침표|종료)/gi;
+  // 새 소식이 아니라 있었던 일을 정리·설명하는 기사는 호재도 악재도 아님(사용자 12/27 "현상을 이렇다라고 설명 보도하는 내용이라 악재도 아니고 호재도 아닌 것 같은데")
+  const EXPL = /롤러 ?코(?:스피|스닥|스터)|수익률 ?(?:\d+위|상위|꼴찌)|결산|실록|인뎁스|신년 ?기획|기획\]|[가-힣]+ ?레터\]|총 ?정리|정리 ?\||주간 ?(?:전망|증시전망|재계동향)|TOP ?\d|\(feat|투자처|IMF ?(?:행|외환)|외환위기 ?(?:때|당시)|의 함정|몰락|\bshould (?:you|i)\b|here(?:'|’)?s (?:what|why)|^why\b(?!.*\b(?:today|this week)\b)|\bprediction\b|(?:^|[:.] )\d+ (?:[a-z-]+ ){0,3}stocks?\b(?! (?:fall|drop|plunge|tumble|surge|jump|soar|rall))|live chart|could still|may still/i;
+  // 묻는 말로 된 마디("이젠 뜰까?", "반등 조건은", "연말 랠리 시험대")는 결론이 없으므로 떼고 나머지로 판정
+  const ASK = /(?:\?|까|[했갔났됐있섰졌]나|인가|는가|[이하되]냐|왜|뭐길래|(?:이유|향방|조건|성적|배경|변수|관건|전망|선택|승자|주인공)[은는]|어디로|시험대|달렸다)['"”’\s]*$/;
+  const segs = (t) => String(t).replace(/\s[-–|>]\s[^-–|>]{1,40}$/, " ").replace(/\s*\[[^\]]{1,14}\]\s*$/, " ").split(/…|‥|\.{2,}|⋯/).filter((x) => x.trim());
+  const isExpl = (t) => EXPL.test(t) || !/^why\b.*\btoday\b/i.test(t) && segs(t).every((x) => ASK.test(x.trim()));
   function dirOf(title) {
+    if (isExpl(title)) return 0;
+    { const L = segs(title), K = L.filter((x) => !ASK.test(x.trim())); if (K.length && K.length < L.length) title = K.join("…"); }
     if (INSIDER.test(title)) return -1;
     // "호재에도 …↓/하락" · "악재에도 …↑/상승" → 뒤가 결론
     const ev = String(title).match(/(?:호재|악재)에도(?: 불구하고)?[^…]{0,20}?(↓|하락|급락|약세|↑|상승|급등|강세)/);
