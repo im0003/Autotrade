@@ -14,7 +14,7 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,11 +22,14 @@ jobs:
           node-version: 20
       - name: collect
         run: node scripts/collect-krdaily.mjs kr-daily.json
+      - name: 이슈 추적(테마 종목 시세·외국인·기관, 실패해도 일봉 저장은 계속)
+        run: node scripts/issues.mjs full . || true
       - name: save
         run: |
           git config user.name "news-bot"
           git config user.email "news-bot@users.noreply.github.com"
           git add kr-daily.json
+          for f in issue-px.json issue-log.json; do [ -f $f ] && git add $f; done
           git diff --cached --quiet && exit 0
           git commit -m "krdaily update"
           for i in 1 2 3 4 5; do

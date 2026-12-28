@@ -34,11 +34,13 @@ jobs:
         env:
           DART_API_KEY: ${{ secrets.DART_API_KEY }}
         run: node scripts/enrich-dart.mjs archive || true
+      - name: 이슈별 기사 묶기(제목만, 실패해도 계속)
+        run: node scripts/issues.mjs news . || true
       - name: save
         run: |
           git config user.name "news-bot"
           git config user.email "news-bot@users.noreply.github.com"
-          git add news.json archive
+          git add news.json archive issue-news.json 2>/dev/null || git add news.json archive
           git diff --cached --quiet && exit 0
           git commit -m "news update"
           for i in 1 2 3 4 5; do
