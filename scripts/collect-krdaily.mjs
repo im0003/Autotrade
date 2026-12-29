@@ -82,6 +82,21 @@ function PatCalc(D, cfg = PatCfg) {
   if (b0 && p > 0 && x.c >= b0.mid && (x.h - x.l) / p * 100 <= b0.rng * cfg.restRange && (x.v || 0) < b0.v) return { kind: b0.ratio >= cfg.big3 ? "rest3" : "rest2", ratio: +b0.ratio.toFixed(1) };
   return null;
 }
+// 앱 STAR 블록(Z482)과 같은 식: 바닥 모양(큰 음봉 → 작은 봉 → 양봉)이 3거래일 안에 20일선 아래에서 나왔고 아직 20일선 아래
+function StarCalc(D) {
+  const n = (D || []).length;
+  if (n < 24) return null;
+  const mid = (i) => { let t = 0; for (let k = i - 19; k <= i; k++) t += D[k].c; return t / 20; };
+  let tv = 0; for (let k = n - 20; k < n; k++) tv += D[k].c * (D[k].v || 0);
+  if (tv / 20 < 3e9 || D[n - 1].c > mid(n - 1)) return null;
+  const body = (i) => D[i].o > 0 && D[i - 1].c > 0 ? (D[i].c - D[i].o) / D[i - 1].c * 100 : NaN;
+  for (let ago = 1; ago <= 3; ago++) {
+    const t = n - ago; if (t < 22) break;
+    const a = D[t - 2], b = D[t - 1], x = D[t], ba = body(t - 2), bb = Math.abs(body(t - 1)), m = (a.o + a.c) / 2;
+    if (ba <= -2 && bb <= 1.2 && bb <= 0.5 * Math.abs(ba) && Math.max(b.o, b.c) <= m && body(t) >= 1.5 && x.c >= m && x.c < mid(t)) return { ago, dt: String(x.dt), full: x.c >= a.o, s19: D.slice(-19).reduce((q, z) => q + z.c, 0) };
+  }
+  return null;
+}
 function rsi14(c) {
   if (c.length < 15) return null;
   let g = 0, l = 0;
@@ -118,7 +133,7 @@ async function main() {
         last.dt > lastDt && (lastDt = last.dt);
         const ma20 = n >= 20 ? c.slice(-20).reduce((a, b) => a + b, 0) / 20 : null;
         const tv20 = D.slice(-21, -1).map((x) => (x.v || 0) * x.c).filter((x) => x > 0), tvAvg = tv20.length >= 10 ? tv20.reduce((a, b) => a + b, 0) / tv20.length : null;
-        stocks[code] = { n: m.name, mk: m.mk, dt: last.dt, c: last.c, chg: r2((last.c / c[n - 2] - 1) * 100), chg5: n >= 6 ? r2((last.c / c[n - 6] - 1) * 100) : null, ma20: ma20 ? r2((last.c / ma20 - 1) * 100) : null, rsi: rsi14(c), vm: tvAvg ? r2((last.v || 0) * last.c / tvAvg) : null, pat: PatCalc(D), tvRec: t?.rec != null ? r2(t.rec) : null, c25: c.slice(-25) };
+        stocks[code] = { n: m.name, mk: m.mk, dt: last.dt, c: last.c, chg: r2((last.c / c[n - 2] - 1) * 100), chg5: n >= 6 ? r2((last.c / c[n - 6] - 1) * 100) : null, ma20: ma20 ? r2((last.c / ma20 - 1) * 100) : null, rsi: rsi14(c), vm: tvAvg ? r2((last.v || 0) * last.c / tvAvg) : null, pat: PatCalc(D), star: StarCalc(D), tvRec: t?.rec != null ? r2(t.rec) : null, c25: c.slice(-25) };
       } catch (e) { fail.push(code); }
       await sleep(60);
     }
@@ -129,7 +144,9 @@ async function main() {
   if (nOk < codes.length * 0.5) { console.log("성공이 절반도 안 됨 — 저장하지 않음"); process.exit(0); }
   const names = Object.fromEntries(list.map((x) => [x.code, [x.name, x.mk, x.chg]]));
   const pats = Object.entries(stocks).filter(([, s]) => s.pat).map(([c, s]) => [c, s.n, s.pat.kind, s.pat.ratio]);
-  fs.writeFileSync(out, JSON.stringify({ at: Date.now(), session: lastDt, note: "국내 일봉 요약(네이버 일봉·트레이딩뷰 스캐너, 무료 공개 시세). chg=전일 대비 %, chg5=5거래일 %, ma20=20일선 대비 %, rsi=RSI14, vm=거래대금 ÷ 20일 평균, pat=앱과 같은 장대양봉 패턴(d1=장대양봉 다음 날, rest3/rest2=장대양봉 뒤 하루 쉼), tvRec=트레이딩뷰 종합 추천(-1~1), c25=최근 25일 종가", n: nOk, pats, stocks, names }));
-  console.log(`저장: ${out} · 패턴 ${pats.length}종목`);
+  const stars = Object.entries(stocks).filter(([, s]) => s.star && s.dt === lastDt).map(([c, s]) => [c, s.n, s.star.ago, s.star.full ? 1 : 0]);
+  for (const s of Object.values(stocks)) delete s.star;
+  fs.writeFileSync(out, JSON.stringify({ at: Date.now(), session: lastDt, note: "국내 일봉 요약(네이버 일봉·트레이딩뷰 스캐너, 무료 공개 시세). chg=전일 대비 %, chg5=5거래일 %, ma20=20일선 대비 %, rsi=RSI14, vm=거래대금 ÷ 20일 평균, pat=앱과 같은 장대양봉 패턴(d1=장대양봉 다음 날, rest3/rest2=장대양봉 뒤 하루 쉼), tvRec=트레이딩뷰 종합 추천(-1~1), c25=최근 25일 종가, stars=바닥 모양 뒤 아직 20일선 아래[코드,이름,며칠 전,다 덮음]", n: nOk, pats, stars, stocks, names }));
+  console.log(`저장: ${out} · 패턴 ${pats.length}종목 · 바닥 모양 ${stars.length}종목`);
 }
 main().catch((e) => { console.error(e); process.exit(1); });
