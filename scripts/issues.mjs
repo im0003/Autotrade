@@ -6,7 +6,7 @@ import fs from "node:fs"; import path from "node:path"; import { fileURLToPath }
 import { daySummary, dayOf, ymd, kst } from "./issue-core.mjs";
 const here = path.dirname(fileURLToPath(import.meta.url)), J = (f, d = null) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };
 export const MAP = J(path.join(here, "issue-map.json")), MODEL = J(path.join(here, "issue-model.json")), STORY = J(path.join(here, "issue-story.json"), { s: {} });
-export const HOL = new Set("20261225 20261231 20270101 20270208 20270209 20270301 20270505 20270513 20270816 20270914 20270915 20270916 20271004 20271011 20271227 20271231".split(" "));
+export const HOL = new Set("20261225 20261231 20270101 20270208 20270209 20270301 20270503 20270505 20270513 20270719 20270816 20270914 20270915 20270916 20271004 20271011 20271227 20271231".split(" "));
 const num = (v) => { if (v == null) return null; const n = Number(String(v).replace(/[,+\s]/g, "")); return Number.isFinite(n) ? n : null; }, r2 = (x, k = 100) => x == null || !Number.isFinite(x) ? null : Math.round(x * k) / k;
 const mean = (a) => { a = a.filter(Number.isFinite); return a.length ? a.reduce((x, y) => x + y, 0) / a.length : null; }, med = (a) => { a = a.filter(Number.isFinite).sort((x, y) => x - y); return a.length ? (a[(a.length - 1) >> 1] + a[a.length >> 1]) / 2 : null; };
 /** 거래일: 받은 일봉의 날짜 + 그 뒤 평일 */
