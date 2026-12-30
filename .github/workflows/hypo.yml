@@ -1,0 +1,30 @@
+name: hypo
+# 가설 시험: krx-hist 가지의 잠근 일봉으로 계산하고 합계만 로그에 찍음. 손으로만 돌림
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: seen / practice / exam / all
+        default: practice
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+      - uses: actions/checkout@v4
+        with:
+          ref: krx-hist
+          path: hist
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: night
+        env:
+          KRX_PASS: ${{ secrets.KRX_PASS }}
+          HYPO_MODE: ${{ inputs.mode }}
+        run: node --max-old-space-size=12000 scripts/hypo-night.mjs hist
