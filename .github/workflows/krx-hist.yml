@@ -1,0 +1,38 @@
+name: krx-hist
+# 가설 검증용: KRX 전 종목 일봉 2022~ 를 분기별 잠근 파일로 krx-hist 가지에 저장(사이트가 쓰는 main은 건드리지 않음). 손으로만 돌림
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: krx-hist
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: prepare
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git ls-remote --exit-code --heads "$URL" krx-hist >/dev/null; then
+            git clone -q --depth=1 -b krx-hist "$URL" "$RUNNER_TEMP/hist"
+          else
+            git init -q "$RUNNER_TEMP/hist"
+            git -C "$RUNNER_TEMP/hist" remote add origin "$URL"
+          fi
+          git -C "$RUNNER_TEMP/hist" config user.name "news-bot"
+          git -C "$RUNNER_TEMP/hist" config user.email "news-bot@users.noreply.github.com"
+      - name: collect
+        env:
+          KRX_API_KEY: ${{ secrets.KRX_API_KEY }}
+          KRX_PASS: ${{ secrets.KRX_PASS }}
+        run: node scripts/collect-krx-hist.mjs "$RUNNER_TEMP/hist"
