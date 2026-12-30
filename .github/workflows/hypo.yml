@@ -6,6 +6,9 @@ on:
       mode:
         description: seen / practice / exam / all
         default: practice
+      test:
+        description: night / eye
+        default: night
 permissions:
   contents: read
 jobs:
@@ -23,8 +26,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: night
+      - name: test
         env:
           KRX_PASS: ${{ secrets.KRX_PASS }}
           HYPO_MODE: ${{ inputs.mode }}
-        run: node --max-old-space-size=12000 scripts/hypo-night.mjs hist
+          HYPO_TEST: ${{ inputs.test }}
+        run: node --max-old-space-size=12000 "scripts/hypo-${HYPO_TEST}.mjs" hist
