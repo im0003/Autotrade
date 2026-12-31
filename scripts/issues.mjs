@@ -96,13 +96,15 @@ export function buildSeries(px, fl, names) {
   }
   return { days, S, mk: days.map((_, i) => mean(Object.values(S).map((s) => s.r[i]))) };
 }
+/** 외국인 보유 비중: [마지막 날, 최근 5일 평균, 석 달(60일) 평균, 날 수] */
+export function holdOf(L) { const r = (L || []).filter((x) => Number.isFinite(x.h)).sort((a, b) => a.dt < b.dt ? 1 : -1).slice(0, 60), av = (k) => r2(mean(r.slice(0, k).map((x) => x.h))); return r.length >= 20 ? [r[0].h, av(5), av(60), r.length] : undefined; }
 export function build({ px, fl, names, N, keepDays = 15 }) {
   const { days, S, mk } = buildSeries(px, fl, names), n = days.length, i = n - 1, issues = {}, led = [];
   for (const [id, m] of Object.entries(MAP)) {
     const q = issueSeries(m.codes.map((x) => x[0]), S, mk, n); if (q.cs.length < 3) continue;
     const st = stateAt(q, i), lf = newsLift(N, days, i, id), p0 = reProb(q, i, st), a = Math.max(0, n - keepDays), cut = (v, k = 100) => v.slice(a).map((x) => r2(x, k));
     led.push(...ledger(id, q, S, N, days), ...swingLedger(id, q, S, N, days)); const sw = swingAt(q, S, i);
-    const from = st.lb != null ? st.lb : i - 4, lead = q.cs.map((c) => ({ c, up: Math.max(...S[c].r.slice(from, i + 1).map((x) => x ?? -99)) })).sort((x, y) => y.up - x.up).slice(0, 5).map(({ c, up }) => { const s = S[c], w = s.tv.slice(from, i + 1), sm = (k) => { const v = s[k].slice(from, i + 1); return v.some(Number.isFinite) ? r2(v.reduce((x, y) => x + (y || 0), 0), 10) : null; }; return { c, n: s.n, px: s.c[i], r: r2(s.r[i]), up: r2(up), tv: r2(s.tv[i], 1), fs: sm("f"), is: sm("i"), ts: r2(w.reduce((x, y) => x + (y || 0), 0), 1), R: cut(s.r, 10) }; });
+    const from = st.lb != null ? st.lb : i - 4, lead = q.cs.map((c) => ({ c, up: Math.max(...S[c].r.slice(from, i + 1).map((x) => x ?? -99)) })).sort((x, y) => y.up - x.up).slice(0, 5).map(({ c, up }) => { const s = S[c], w = s.tv.slice(from, i + 1), sm = (k) => { const v = s[k].slice(from, i + 1); return v.some(Number.isFinite) ? r2(v.reduce((x, y) => x + (y || 0), 0), 10) : null; }; return { c, n: s.n, fh: holdOf(fl[c]), px: s.c[i], r: r2(s.r[i]), up: r2(up), tv: r2(s.tv[i], 1), fs: sm("f"), is: sm("i"), ts: r2(w.reduce((x, y) => x + (y || 0), 0), 1), R: cut(s.r, 10) }; });
     issues[id] = { name: m.name, ph: phase(st, q, i, lf), ds: st.ds, bd: st.lb != null ? days[st.lb] : null, keep: r2(st.keep), p: r2(p0), u: r2(usual(id, q, i)), sw: sw ? { ...sw, n: S[sw.c].n, px: S[sw.c].c[i], ...swingCtx(id, N, days, i) } : undefined, m20: r2(st.m20, 10), g: cut(q.g), br: cut(q.br, 1), tx: cut(q.tx), f: cut(q.fi, 1), i: cut(q.oi, 1), nn: days.slice(a).map((d) => N[d]?.s[id]?.n ?? 0), ca: days.slice(a).map((d) => N[d]?.s[id]?.cause ?? 0), lf, art: days.slice(a).map((d) => N[d]?.s[id] ? slim(N[d].s[id].g, 3) : []), lead };
   }
   return { out: { at: Date.now(), session: days[i], days: days.slice(Math.max(0, n - keepDays)), base: MODEL.base, issues }, led, allDays: days };
@@ -123,7 +125,7 @@ const UA = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Geck
 async function jx(url, tries = 2) { for (let i = 0; ; i++) try { const r = await fetch(url, { headers: { "user-agent": UA, referer: "https://m.stock.naver.com/" }, signal: AbortSignal.timeout(2e4) }); if (!r.ok) throw new Error("HTTP " + r.status); return await r.json(); } catch (e) { if (i >= tries) throw e; await sleep(800 * (i + 1)); } }
 const arr = (x) => Array.isArray(x) ? x : Object.values(x || {}).find(Array.isArray) || [], key = (o, re) => { const k = Object.keys(o || {}).find((k) => re.test(k)); return k ? o[k] : null; }, dt8 = (v) => String(v || "").replace(/\D/g, "").slice(0, 8);
 export const parsePx = (x) => arr(x).map((r) => ({ dt: dt8(r.localTradedAt || r.localDate || r.bizdate), o: num(r.openPrice), h: num(r.highPrice), l: num(r.lowPrice), c: num(r.closePrice), v: num(r.accumulatedTradingVolume) || 0 })).filter((r) => /^\d{8}$/.test(r.dt) && r.c > 0);
-export const parseFlow = (x) => arr(x).map((r) => ({ dt: dt8(r.bizdate || r.localTradedAt || r.localDate), f: num(key(r, /^foreigner.*(?:Buy|Quant)/i)), i: num(key(r, /^(?:organ|institution).*(?:Buy|Quant)/i)) })).filter((r) => /^\d{8}$/.test(r.dt));
+export const parseFlow = (x) => arr(x).map((r) => ({ dt: dt8(r.bizdate || r.localTradedAt || r.localDate), f: num(key(r, /^foreigner.*(?:Buy|Quant)/i)), i: num(key(r, /^(?:organ|institution).*(?:Buy|Quant)/i)), h: num(String(key(r, /^foreigner.*Ratio/i) ?? "").replace("%", "") || null) })).filter((r) => /^\d{8}$/.test(r.dt));
 async function fetchAll(codes) {
   const px = {}, fl = {}, err = []; let raw = null, k = 0;
   const work = async () => { while (k < codes.length) { const c = codes[k++]; try { let a = []; for (let p = 1; p <= 2 && a.length < 60; p++) { const b = parsePx(await jx(`https://m.stock.naver.com/api/stock/${c}/price?pageSize=60&page=${p}`)); if (!b.length) break; const h = new Set(a.map((x) => x.dt)); a.push(...b.filter((x) => !h.has(x.dt))); } a.length && (px[c] = a.sort((x, y) => x.dt < y.dt ? -1 : 1)); } catch (e) { err.push(c + " 시세 " + String(e.message).slice(0, 40)); }
