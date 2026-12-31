@@ -96,7 +96,7 @@ export function buildSeries(px, fl, names) {
   }
   return { days, S, mk: days.map((_, i) => mean(Object.values(S).map((s) => s.r[i]))) };
 }
-export function build({ px, fl, names, N, keepDays = 12 }) {
+export function build({ px, fl, names, N, keepDays = 15 }) {
   const { days, S, mk } = buildSeries(px, fl, names), n = days.length, i = n - 1, issues = {}, led = [];
   for (const [id, m] of Object.entries(MAP)) {
     const q = issueSeries(m.codes.map((x) => x[0]), S, mk, n); if (q.cs.length < 3) continue;
