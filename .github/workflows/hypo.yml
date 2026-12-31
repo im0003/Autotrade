@@ -7,7 +7,7 @@ on:
         description: seen / practice / exam / all
         default: practice
       test:
-        description: night / eye
+        description: night / eye / foreign
         default: night
 permissions:
   contents: read
